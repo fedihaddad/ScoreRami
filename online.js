@@ -11,7 +11,7 @@ const FACES = [...'😎🤠🦁🐺🦊🐯🦅🐍🐢🦈🐙🤖👽👻👑�
 const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const ERR = {
   gone: 'Et tawla hedhi ma 3adch mawjouda.', started: 'El lo3ba bdet deja.', taken: 'El blasa hedhi 5dhaha wa7ed e5er.', name: 'Ekteb esmek.', full: 'Fama barcha twawel taw. 3awed ba3d chwaya.',
-  turn: 'Mouch dourek.', drawn: 'Deja jbedt.', draw: 'Ejbed carta 9bal.', min: 'Lazem 71 wala akther bech tahbet.', must: 'Lazem tahbet bel carta elli 5dhitha, wala trajja3ha.',
+  turn: 'Mouch dourek.', drawn: 'Deja jbedt.', draw: 'Ejbed carta 9bal.', min: 'Ma yekfich bech tahbet.', must: 'Lazem tahbet bel carta elli 5dhitha, wala trajja3ha.',
   keep: 'Lazem tab9alek carta bech ttayachha.', meld: 'Mouch formet s7i7a.', notdown: 'Lazem tahbet 9bal.', late: 'Fama chkoun hbat.', early: 'Estanna chwaya.', code: 'Ekteb el code mta3 et tor7.', cam: 'Ma najjamnech n7ellou el caméra: ekteb el code.', missing: 'El online mazel ma tfa33elch fi Supabase.', phase: 'Et tawla tbadlet, 3awed chouf.'
 };
 const why = e => e.server ? ERR[e.message] || 'Fama mochkla, 3awed.' : 'Ma fammech internet, 3awed.';
@@ -132,6 +132,7 @@ const notice = (a, b) => `<div class="page"><header><h1>Rami en ligne</h1>${btn(
 
 // ----- the table -----
 const myTurn = () => V.phase === 'play' && V.turn === V.seat;
+const need = () => V.high ? V.high.x + 1 : 71; // points to go down: 71, then more than the best so far
 const chosen = () => V.hand.filter(c => sel.has(c));
 const plus = p => flash && flash.p === p && Date.now() < flash.t ? '<em class="plus">+30</em>' : '';
 function move(m) { // what the chosen cards can do to a formet on the table
@@ -151,14 +152,14 @@ function status() {
   if (V.must !== null) return ['Ahbet biha, wala rajja3ha (+30)', 'bad'];
   if (!sel.size) return ['Dourek: tayach carta', 'bad'];
   const b = Rami.best(chosen(), 0, true);
-  if (b.pts) return [V.down[V.seat] || b.pts >= 71 ? `Formet s7i7a: ${b.pts}` : `Formet s7i7a: ${b.pts}, mazel ${71 - b.pts} bech tahbet`, 'good'];
+  if (b.pts) return [V.down[V.seat] || b.pts >= need() ? `Formet s7i7a: ${b.pts}` : `Formet s7i7a: ${b.pts}, lazem ${need()}`, 'good'];
   return ['', ''];
 }
 function actions() {
   const out = [btn('sort', 'Ratteb', 'class="small"')], c = chosen();
   if (V.phase === 'play' && !V.melds.length) { const k = V.fr.filter(Boolean).length; out.push(btn('friche', V.bad ? 'Friche!' : 'Friche' + (k ? ` ${k}/${V.n}` : ''), V.bad ? 'class="go"' : '', V.bad ? undefined : V.fr[V.seat])); }
   if (myTurn() && V.drawn) {
-    const b = c.length ? Rami.best(c, 0, true) : { pts: 0, melds: [] }, ok = b.pts && c.length < V.hand.length && (V.down[V.seat] || b.pts >= 71);
+    const b = c.length ? Rami.best(c, 0, true) : { pts: 0, melds: [] }, ok = b.pts && c.length < V.hand.length && (V.down[V.seat] || b.pts >= need());
     if (V.must !== null) out.push(btn('ask:untake', 'Rajja3ha'));
     out.push(btn('down', 'Ahbet' + (b.pts ? ' ' + b.pts : ''), ok ? 'class="go"' : 'disabled'));
   } else if (V.phase === 'play' && !myTurn() && V.late) out.push(btn('skip', 'Kammel 3la ' + nm(V.turn)));
@@ -172,7 +173,7 @@ const history = () => `<div class="scroll"><table><thead><tr><th>Jarya</th>${sid
 function overlay() {
   if (sure !== null) return `<div class="over"><section class="box" style="text-align:center"><div class="deck">${card(sure)}</div><h2>Hedhi placé</h2><p>Ken ttayachha, +30 3likom.</p>${btn('discard:' + sure, 'Tayachha', 'class="go"')}${btn('nodrop', 'Le, 5alliha')}</section></div>`;
   const box = (c, h, p, yes, no) => `<div class="over"><section class="box" style="text-align:center"><div class="deck">${card(c)}</div><h2>${h}</h2><p>${p}</p>${yes}${no}</section></div>`, no = btn('ask:', 'Le');
-  if (ask === 'take' && V.top !== null && !V.drawn) return box(V.top, 'Te5ou el matyoucha?', 'Lazem tahbet biha taw. Ken trajja3ha: +30.', btn('take:1', 'Ne5ouha', 'class="go"'), no);
+  if (ask === 'take' && V.top !== null && !V.drawn) return box(V.top, 'Te5ou el matyoucha?', `Lazem tahbet biha taw b ${need()} wala akther. Ken trajja3ha: +30.`, btn('take:1', 'Ne5ouha', 'class="go"'), no);
   if (ask === 'untake' && V.must !== null) return box(V.must, 'Trajja3ha?', 'Ghalta: +30 3likom.', btn('untake', 'Rajja3ha', 'class="go"'), no);
   if (sheet) return `<div class="over"><section class="box"><h2>El score, youfa fi ${V.limit}</h2><div class="row">${sides().map(i => `<p style="flex:1"><b style="font-size:28px">${V.score[i] + V.pls[i]}</b><br>${sideName(i)}</p>`).join('')}</div>${V.rounds.length ? history() : ''}${btn('sheet', 'Sakker', 'class="go"')}${btn('leave', 'O5rej lel Jeux')}<p class="mut">Ken 5rajt, et tawla to93ed w tnajem terja3elha.</p></section></div>`;
   if (V.phase === 'deal') {
@@ -196,7 +197,7 @@ function table() {
   const turnIt = svg('<rect x="8" y="3" width="8" height="13" rx="2"/><path d="M3 12v4a5 5 0 0 0 5 5h2m-2-2 2 2-2 2M21 12V8a5 5 0 0 0-3-4.600"/>'), loud = svg(`<path d="M4 9v6h4l5 4V5L8 9z"/>${form.mute ? '<path d="m17 9 5 6m0-6-5 6"/>' : '<path d="M16.500 8.500a5 5 0 0 1 0 7M19 6a8.500 8.500 0 0 1 0 12"/>'}`);
   return `<div class="stage ${rot() ? 'rot' : ''} ${wide() ? 'wide' : ''}"><div class="table"><div class="bar">${btn('sheet', sides().map(i => `<span>${sideName(i)}<b>${V.score[i] + V.pls[i]}</b></span>`).join(''), `class="sc ${V.score.length > 2 ? 'many' : ''}"`)}${flat() ? '' : btn('rot', turnIt, 'aria-label="Dawwar et tawla"')}${btn('mute', loud, `aria-label="${form.mute ? 'Cha33el es sout' : 'Sakker es sout'}"`)}</div>
   <div class="felt ${V.melds.length > 5 ? 'busy' : ''} ${V.melds.length ? '' : 'none'}"><div class="pods">${others.map(p => `<div class="pod ${V.phase === 'play' && V.turn === p ? 'on' : ''} ${V.down[p] ? 'hb' : ''}"><i class="ava" aria-hidden="true">${face(p)}</i><strong>${nm(p)}</strong><span>${V.fr[p] && !V.melds.length ? 'Friche?' : V.counts[p]}</span>${plus(p)}</div>`).join('')}</div>
-  <div class="mid">${btn('draw', (V.stock ? back.repeat(Math.min(3, V.stock)) : '<span class="hole"></span>') + `<small>${V.stock}</small>`, `class="stock ${on ? 'glow' : ''}" aria-label="Ejbed mel paquet, ${V.stock} kwaret"`)}${btn('take', '<span class="hole"></span>' + heap.map((c, i) => card(c, land && i === heap.length - 1 ? 'land' : '', `rotate:${(c * 37) % 17 - 8}deg`)).join(''), `class="${on && V.top !== null ? 'glow' : ''}" aria-label="El matyoucha: ${V.top === null ? 'fer8a' : cardName(V.top)}"`)}${V.high ? `<p class="top">A3la habta <b>${V.high.x} ${face(V.high.p)}</b></p>` : ''}</div>
+  <div class="mid">${btn('draw', (V.stock ? back.repeat(Math.min(3, V.stock)) : '<span class="hole"></span>') + `<small>${V.stock}</small>`, `class="stock ${on ? 'glow' : ''}" aria-label="Ejbed mel paquet, ${V.stock} kwaret"`)}${btn('take', '<span class="hole"></span>' + heap.map((c, i) => card(c, land && i === heap.length - 1 ? 'land' : '', `rotate:${(c * 37) % 17 - 8}deg`)).join(''), `class="${on && V.top !== null ? 'glow' : ''}" aria-label="El matyoucha: ${V.top === null ? 'fer8a' : cardName(V.top)}"`)}${V.high ? `<p class="top">Man3a <b>${V.high.x}</b></p>` : ''}</div>
   <div class="melds">${V.melds.map((m, i) => { const k = move(m); return btn('meld:' + i, m.c.map(c => card(c)).join(''), `class="meld ${k ? 'ok' : ''}" aria-label="Formet: ${m.c.map(cardName).join(', ')}"`); }).join('')}</div></div>
   <p class="status ${cls}" role="status" style="position:relative">${st}${plus(V.seat)}</p><div class="hand">${fan()}</div><div class="acts">${actions()}</div></div>${overlay()}</div>`;
 }

@@ -320,12 +320,13 @@ begin
     end loop;
     if not used <@ h or (select count(distinct x) from unnest(used) x) <> cardinality(used) then raise exception 'card'; end if;
     if cardinality(used) >= cardinality(h) then raise exception 'keep'; end if;
-    if not r.down[s] and total < 71 then raise exception 'min'; end if;
+    -- The first to go down needs 71; everyone after must beat the best so far.
+    if not r.down[s] and total < coalesce((r.high ->> 'x')::int + 1, 71) then raise exception 'min'; end if;
     if r.must is not null and not r.must = any (used) then raise exception 'must'; end if;
     update rami.hands set cards = array(select x from unnest(h) with ordinality t(x, o) where x <> all (used) order by o) where room = r.id and seat = s;
     if not r.down[s] then
       r.log := rami.say(r, s, 'down', total);
-      if r.high is null or total > (r.high ->> 'x')::int then r.high := jsonb_build_object('p', s - 1, 'x', total); end if;
+      r.high := jsonb_build_object('p', s - 1, 'x', total);
     end if;
     r.down[s] := true; r.must := null;
   elsif p_act in ('add', 'swap') then
