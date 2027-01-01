@@ -1,0 +1,12 @@
+plugins { id 'com.android.application' }
+// The upload key stays out of the repository: keystore.properties has file, password and alias.
+def keys = new Properties(), keyFile = rootProject.file('keystore.properties')
+if (keyFile.exists()) keyFile.withInputStream { keys.load(it) }
+android {
+    namespace 'com.scorerami.app'
+    compileSdk 36
+    defaultConfig { applicationId 'com.scorerami.app'; minSdk 23; targetSdk 36; versionCode 1; versionName '1.0' }
+    signingConfigs { release { if (keyFile.exists()) { storeFile file(keys.file); storePassword keys.password; keyAlias keys.alias; keyPassword keys.password } } }
+    buildTypes { release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'); signingConfig signingConfigs.release } }
+}
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.6.2' }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand">#8F1027</color>
+    <style name="Launch" parent="@android:style/Theme.Translucent.NoTitleBar" />
+    <string name="asset_statements" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://scorerami.vercel.app\"}}]</string>
+</resources>

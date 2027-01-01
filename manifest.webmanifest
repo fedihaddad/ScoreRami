@@ -1,15 +1,34 @@
 {
   "name": "Score Rami",
   "short_name": "Score Rami",
-  "description": "E7seb el score mta3 el rami, el chkobba w el belote.",
+  "description": "Score mta3 el rami, chkobba w belote, w rami w chkobba en ligne.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#8f1027",
   "theme_color": "#8f1027",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "/",
+  "lang": "fr",
+  "categories": [
+    "games",
+    "entertainment"
   ]
 }
