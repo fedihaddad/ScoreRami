@@ -31,6 +31,8 @@ create table if not exists rami.hands (
 create table if not exists rami.melds (
   room text references rami.rooms on delete cascade, pos int, seat int not null, cards int[] not null, primary key (room, pos)
 );
+alter table rami.rooms add column if not exists icons int[] not null default '{}';  -- each seat's picture, by number
+alter table rami.rooms add column if not exists high jsonb;                         -- best first meld of the round {p, x}
 alter table rami.rooms enable row level security;
 alter table rami.hands enable row level security;
 alter table rami.melds enable row level security;
@@ -98,13 +100,13 @@ language sql immutable set search_path = '' as $$
 -- What one seat may see. Other hands are only counted, until the round is over.
 create or replace function rami.view(r rami.rooms, seat int) returns jsonb
 language sql stable set search_path = '' as $$
-  select jsonb_build_object('id', r.id, 'v', r.v, 'n', r.n, 'team', r.team, 'limit', r.lim, 'phase', r.phase, 'names', to_jsonb(r.names), 'seat', seat - 1)
+  select jsonb_build_object('id', r.id, 'v', r.v, 'n', r.n, 'team', r.team, 'limit', r.lim, 'phase', r.phase, 'names', to_jsonb(r.names), 'icons', (select jsonb_agg(r.icons[s] order by s) from generate_series(1, r.n) s), 'seat', seat - 1)
   || case when seat is null or r.phase = 'lobby' then '{}'::jsonb else jsonb_build_object(
     'score', r.score, 'pls', r.pls, 'stock', cardinality(r.stock), 'pile', cardinality(r.pile), 'top', r.pile[cardinality(r.pile)], 'heap', to_jsonb(r.pile[greatest(1, cardinality(r.pile) - 3):]),
     'down', r.down, 'fr', r.fr, 'starter', r.starter - 1, 'turn', r.turn - 1, 'drawn', r.drawn,
     'must', case when seat = r.turn then r.must end,
     'late', r.turn_at < now() - interval '90 seconds',
-    'rounds', r.rounds, 'log', r.log,
+    'rounds', r.rounds, 'log', r.log, 'high', r.high,
     'hand', coalesce((select to_jsonb(cards) from rami.hands h where h.room = r.id and h.seat = view.seat), '[]'),
     'bad', r.phase = 'play' and not r.moved[seat] and not exists (select 1 from rami.melds m where m.room = r.id) and coalesce((select rami.bad_hand(cards) from rami.hands h where h.room = r.id and h.seat = view.seat), false),
     'counts', (select jsonb_agg(coalesce(cardinality(h.cards), 0) order by s) from generate_series(1, r.n) s left join rami.hands h on h.room = r.id and h.seat = s),
@@ -116,7 +118,7 @@ begin
   r.v := r.v + 1; r.updated_at := now();
   update rami.rooms set phase = r.phase, names = r.names, toks = r.toks, score = r.score, pls = r.pls, stock = r.stock, pile = r.pile,
     down = r.down, moved = r.moved, fr = r.fr, starter = r.starter, turn = r.turn, drawn = r.drawn, must = r.must, turn_at = r.turn_at,
-    rounds = r.rounds, log = r.log, v = r.v, updated_at = r.updated_at, ended_at = r.ended_at where id = r.id;
+    rounds = r.rounds, log = r.log, icons = r.icons, high = r.high, v = r.v, updated_at = r.updated_at, ended_at = r.ended_at where id = r.id;
 end $$;
 
 create or replace function rami.deal(inout r rami.rooms) language plpgsql volatile set search_path = '' as $$
@@ -129,7 +131,7 @@ begin
     insert into rami.hands values (r.id, s, deck[i:i + k - 1]);
     i := i + k;
   end loop;
-  r.stock := deck[i:108]; r.pile := '{}'; r.turn := r.starter; r.drawn := true; r.must := null; r.turn_at := now(); r.phase := 'play';
+  r.stock := deck[i:108]; r.pile := '{}'; r.turn := r.starter; r.drawn := true; r.must := null; r.high := null; r.turn_at := now(); r.phase := 'play';
   r.down := array_fill(false, array[r.n]); r.moved := r.down; r.fr := r.down; r.pls := array_fill(0, array[cardinality(r.score)]);
 end $$;
 
@@ -182,8 +184,11 @@ begin
   r.stock := r.stock[2:]; r.drawn := true;
 end $$;
 
+-- Took the discard and could not go down with it: the card goes back, and the mistake costs 30.
 create or replace function rami.untake(inout r rami.rooms, seat int) language plpgsql set search_path = '' as $$
+declare w int := rami.side(r, seat);
 begin
+  r.pls[w] := r.pls[w] + 30; r.log := rami.say(r, seat, 'back', r.must);
   update rami.hands set cards = array_remove(cards, r.must) where room = r.id and hands.seat = untake.seat;
   r.pile := r.pile || r.must; r.must := null; r.drawn := false;
 end $$;
@@ -254,7 +259,12 @@ begin
   dealer := (r.starter + r.n - 2) % r.n + 1;
   select cards into h from rami.hands where room = r.id and seat = s;
 
-  if p_act = 'deal' then
+  if p_act = 'icon' then
+    j := (p_arg ->> 'i')::int;
+    if j is null or j not between 0 and 99 then raise exception 'settings'; end if;
+    if cardinality(r.icons) < r.n then r.icons := array_fill(null::int, array[r.n]); end if;
+    r.icons[s] := j;
+  elsif p_act = 'deal' then
     if r.phase <> 'deal' then raise exception 'phase'; end if;
     if s <> dealer and r.turn_at > now() - interval '90 seconds' then raise exception 'turn'; end if;
     r := rami.deal(r);
@@ -313,7 +323,10 @@ begin
     if not r.down[s] and total < 71 then raise exception 'min'; end if;
     if r.must is not null and not r.must = any (used) then raise exception 'must'; end if;
     update rami.hands set cards = array(select x from unnest(h) with ordinality t(x, o) where x <> all (used) order by o) where room = r.id and seat = s;
-    if not r.down[s] then r.log := rami.say(r, s, 'down', total); end if;
+    if not r.down[s] then
+      r.log := rami.say(r, s, 'down', total);
+      if r.high is null or total > (r.high ->> 'x')::int then r.high := jsonb_build_object('p', s - 1, 'x', total); end if;
+    end if;
     r.down[s] := true; r.must := null;
   elsif p_act in ('add', 'swap') then
     if not r.down[s] then raise exception 'notdown'; end if;
