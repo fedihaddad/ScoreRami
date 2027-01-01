@@ -35,7 +35,10 @@ label{display:block;font-weight:500}label input{margin-top:4px}
 .card b{font-size:clamp(40px,14vw,68px);line-height:1;margin:auto 0 6px;font-variant-numeric:tabular-nums}
 .many .card b{font-size:40px}
 .card .pq{margin-top:10px;position:relative}
-.left{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px;margin-bottom:14px}.left strong{font-size:28px;line-height:1.1;color:var(--gold)}
+.left{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.left strong{display:block;font-size:28px;line-height:1.1;color:var(--gold)}
+.left button{display:flex;align-items:center;gap:8px;font-weight:700}.left svg{width:22px;height:22px}
+.qr{text-align:center}.qr svg{display:block;width:min(100%,300px);margin:0 auto 12px}.qr p{margin-bottom:12px}
+.card.view{min-height:130px}
 .box{background:#fff;color:var(--ink);border-radius:14px;padding:16px;margin-bottom:16px}
 .f{display:grid;gap:16px}.g{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
 .row{display:flex;flex-wrap:wrap;gap:8px}.row>button{flex:1}
@@ -60,6 +63,8 @@ th:first-child,td:first-child{text-align:left;padding-left:0}td.z{font-weight:70
 .tm{border-top:1.5px solid var(--line);padding-top:12px;display:grid;gap:8px}.tm output{font-weight:700;font-size:18px;color:var(--red);overflow-wrap:anywhere}
 tr.now td{background:#fff3d6}
 </style></head><body><main id="app"></main>
+<script src="vendor/qrcode.js"></script>
+<script src="live.js"></script>
 <script>
 {
 const KEY='rami-score-1',app=document.getElementById('app'),SU=['♠','♥','♣','♦','♠','♥'];
@@ -117,7 +122,7 @@ const game=()=>{const base=totals(),live=S.edit===null?S.d:S.hold,over=S.rounds.
  ${S.ask==='new'?`<section class="box"><h2>Tebda tor7 jdid?</h2><p style="margin-bottom:12px">El score hedha yetfassa5.</p><div class="row">${btn('close','Le, kammel')}${btn('reset','Ey, tor7 jdid')}</div></section>`:''}
  ${S.ask==='set'?`<section class="box f"><h2 style="margin:0">Règles</h2>${names()}${limit()}${rules()}<p class="mut">Ay tabdil ye7seb 3al jaryet el kol, 7atta elli fetou.</p>${btn('close','Sakker el règles')}</section>`:''}
  ${over?'':`<div class="jar"><span>Jarya ${played()+1}${starter()===null?': chkoun yebda?':` mta3 <b>${esc(jname(starter()))}</b>`}</span>${starter()===null?'':btn('jb','Badel',S.ask==='jar')}</div>${starter()===null||S.ask==='jar'?`<section class="box"><h2>Jarya mta3 chkoun taw?</h2>${startPick(starter())}</section>`:''}`}
- <div class="left"><span>Nel3bou 3ala ${S.limit}</span><strong>Mazel ${Math.max(0,S.limit-mx)}</strong></div>
+ <div class="left"><div><span>Nel3bou 3ala ${S.limit}</span><strong>Mazel ${Math.max(0,S.limit-mx)}</strong></div>${btn('qr',`<svg viewBox="0 0 7 7" aria-hidden="true" fill="currentColor"><path fill-rule="evenodd" d="M0 0h3v3H0zM.75.75v1.5h1.5V.75zM4 0h3v3H4zM4.75.75v1.5h1.5V.75zM0 4h3v3H0zM.75 4.75v1.5h1.5v-1.5zM4 4h1v1H4zM6 4h1v1H6zM5 5h1v1H5zM4 6h1v1H4zM6 6h1v1H6z"/></svg>QR code`,QR)}</div>${qrBox()}
  <section class="cards ${t.length>2?'many':''}">${S.names.map((n,i)=>`<div class="card ${i%2?'r':''} ${S.rounds.length&&mx>min&&t[i]===min?'lead':''}"><i aria-hidden="true">${SU[i]}</i><h3>${esc(n)}</h3><b>${t[i]}</b>${over||S.edit!==null?'':`${S.d.s[i].pl?`<small>Placé: ${S.d.s[i].pl} (+${S.d.s[i].pl*S.pl})</small>`:''}<div class="pr">${btn(`st:${i}:pl:1`,'Placé +'+S.pl,undefined,`class="pq" aria-label="Placé +${S.pl}: ${esc(n)}"`)}${S.d.s[i].pl?btn(`st:${i}:pl:-1`,'−',undefined,`class="pq mn" aria-label="Na77i placé: ${esc(n)}"`):''}</div>`}</div>`).join('')}</section>
  ${over?`<section class="box win"><h2>${w.length>1?'Ta3adol: '+w.map(esc).join(' w '):esc(w[0])+' reb7!'}</h2><p style="margin-bottom:12px">${w.length===t.length?'':'5sar: '+S.names.filter((_,i)=>t[i]===mx).map(esc).join(' w ')+' ('+mx+')'}</p>${btn('reset','Revanche',undefined,'style="width:100%"')}</section>`:''}
  ${!over||S.edit!==null?entry():''}
@@ -142,7 +147,7 @@ const chk=()=>{if(C.view==='setup')return`<header><h1>Chkobba</h1>${btn('home','
  return`<header><h1>Chkobba</h1>${btn('home','Jeux')}${btn('k-set','Règles',C.ask==='set')}${btn('k-new','Tor7 jdid')}</header>
  ${C.ask==='new'?`<section class="box"><h2>Tebda tor7 jdid?</h2><p style="margin-bottom:12px">El score hedha yetfassa5.</p><div class="row">${btn('k-close','Le, kammel')}${btn('k-reset','Ey, tor7 jdid')}</div></section>`:''}
  ${C.ask==='set'?`<section class="box f"><h2 style="margin:0">Règles</h2>${cset()}${btn('k-close','Sakker el règles')}</section>`:''}
- <div class="left"><span>Nel3bou 3ala ${C.limit}</span><strong>Mazel ${Math.max(0,C.limit-mx)}</strong></div>
+ <div class="left"><div><span>Nel3bou 3ala ${C.limit}</span><strong>Mazel ${Math.max(0,C.limit-mx)}</strong></div>${btn('qr',`<svg viewBox="0 0 7 7" aria-hidden="true" fill="currentColor"><path fill-rule="evenodd" d="M0 0h3v3H0zM.75.75v1.5h1.5V.75zM4 0h3v3H4zM4.75.75v1.5h1.5V.75zM0 4h3v3H0zM.75 4.75v1.5h1.5v-1.5zM4 4h1v1H4zM6 4h1v1H6zM5 5h1v1H5zM4 6h1v1H4zM6 6h1v1H6z"/></svg>QR code`,QR)}</div>${qrBox()}
  <section class="cards">${C.names.map((n,i)=>`<div class="card ${i?'':'r'} ${t[i]>t[1-i]?'lead':''}"><i aria-hidden="true">${i?'♠':'♦'}</i><h3>${esc(n)}</h3><b>${t[i]}</b>${over||C.edit!==null?'':btn(`k-c:${i}:1`,'Chkobba +1',undefined,`class="pq" aria-label="Chkobba +1: ${esc(n)}"`)}</div>`).join('')}</section>
  ${over?`<section class="box win"><h2>${esc(C.names[w])} reb7!</h2><p style="margin-bottom:12px">${base[w]} - ${base[1-w]}</p>${btn('k-reset','Revanche',undefined,'style="width:100%"')}</section>`:mb>=C.limit?'<p style="margin-bottom:14px">Ta3adol: zidou tour bech ta3rfou chkoun yerba7.</p>':''}
  ${!over||C.edit!==null?centry():''}
@@ -161,9 +166,37 @@ const cact=(a,x,y)=>{let up=false;const names=()=>C.names=C.names.map((n,i)=>n.t
  if(a==='close'){names();if(C.limit<1)C.limit=21;C.ask=null}
  if(a==='reset'){Object.assign(C,{view:'setup',rounds:[],d:cblank(),hold:null,edit:null,ask:null});up=true}
  draw();if(up)scrollTo(0,0);if(a==='edit')app.querySelector('.pt').scrollIntoView({block:'center'})};
-const draw=()=>{const id=document.activeElement?.dataset?.a;app.innerHTML=!G?home():G==='chk'?chk():S.view==='setup'?setup():game();save();if(id)app.querySelector(`[data-a="${id}"]`)?.focus({preventScroll:true})};
+let QR=false;
+// What the other phones see: text and numbers only, the viewer escapes all of it.
+const sumRami=()=>{if(S.view!=='game')return{g:'rami',setup:1};
+ const base=totals(),live=S.edit===null?S.d:S.hold,pl=S.names.map((_,i)=>live?live.s[i].pl*S.pl:0),over=S.rounds.length>0&&Math.max(...base)>=S.limit,t=base.map((v,i)=>v+pl[i]),mn=Math.min(...t),mx=Math.max(...t),at=m=>S.names.filter((_,i)=>t[i]===m);
+ return{g:'rami',limit:S.limit,names:S.names,score:t,low:1,over,win:over?at(mn):[],lose:over&&mx>mn?at(mx)+' ('+mx+')':'',n:played()+1,who:jname(starter()),now:pl.some(Boolean)?pl:null,rows:S.rounds.map((q,k)=>({l:label(k),who:jname(q.j),v:S.names.map((_,i)=>calc(q,i)),w:q.f?null:q.w}))}};
+const sumChk=()=>{if(C.view!=='game')return{g:'chk',setup:1};
+ const base=ctot(),live=C.edit===null?C.d:C.hold,ck=live?live.c:[0,0],t=base.map((v,i)=>v+ck[i]),over=Math.max(...base)>=C.limit&&base[0]!==base[1];
+ return{g:'chk',limit:C.limit,names:C.names,score:t,over,win:over?[C.names[base[0]>base[1]?0:1]]:[],lose:'',n:C.rounds.length+1,who:'',now:ck.some(Boolean)?ck:null,rows:C.rounds.map((q,k)=>({l:''+(k+1),who:'',v:[0,1].map(i=>ccalc(q,i)),w:null}))}};
+const sum=()=>G==='chk'?sumChk():sumRami();
+const qrBox=()=>QR?`<section class="box qr"><h2>Scanni w etfarrej fel score</h2>${Live.qr(Live.start(G,sum()))}<p>Elli yscani ychouf bark, ma ynajem ybaddel chay.</p><p class="mut" id="qst" role="status">${Live.label(G)}</p><div class="row">${btn('qr','Sakker')}${btn('qx','Wa99ef el partage')}</div></section>`:'';
+Live.onStatus(g=>{const e=document.getElementById('qst');if(e&&g===G)e.textContent=Live.label(g)});
+const N=v=>Number.isFinite(v)?v:0,L=v=>Array.isArray(v)?v:[];
+const view=m=>{const top=`<header><h1>${m.data?m.data.g==='chk'?'Chkobba':'Rami':'Score Rami'}</h1>${btn('own','A3mel score mta3ek')}</header>`,msg=(a,b)=>top+`<section class="box"><h2>${a}</h2><p>${b}</p></section>`;
+ if(m.wait)return msg('Estanna...','Njibou fel score.');
+ if(m.gone)return msg('El tor7 hedha ma 3adch mawjoud','Youfa, wala moulah wa99ef el partage. Otlob QR code jdid.');
+ if(m.offline&&!m.data)return msg('Ma fammech internet','N3awdou njarbou wa7adna.');
+ const d=m.data;if(d.setup)return msg('El tor7 mazel ma bdech','Ki yebda, el score yodhher hna wa7dou.');
+ const names=L(d.names),t=L(d.score).map(N),mn=Math.min(...t),mx=Math.max(...t),rows=L(d.rows),lead=d.low?mn:mx,word=d.g==='chk'?'Tour':'Jarya',cells=v=>names.map((_,i)=>`<td>${N(L(v)[i])}</td>`).join('');
+ return top+`${d.over?'':`<div class="jar"><span>${word} ${N(d.n)}${d.who?` mta3 <b>${esc(d.who)}</b>`:''}</span></div>`}
+ ${m.offline?'<p role="status" style="margin-bottom:12px">Ma fammech internet: hedha akher score wselna.</p>':''}
+ <div class="left"><div><span>Yel3bou 3ala ${N(d.limit)}</span><strong>Mazel ${Math.max(0,N(d.limit)-mx)}</strong></div></div>
+ <section class="cards ${names.length>2?'many':''}">${names.map((n,i)=>`<div class="card view ${i%2?'r':''} ${mx>mn&&t[i]===lead?'lead':''}"><i aria-hidden="true">${SU[i]||''}</i><h3>${esc(n)}</h3><b>${N(t[i])}</b></div>`).join('')}</section>
+ ${d.over?`<section class="box win"><h2>${L(d.win).length>1?'Ta3adol: '+L(d.win).map(esc).join(' w '):esc(L(d.win)[0]||'')+' reb7!'}</h2>${d.lose?`<p>5sar: ${esc(d.lose)}</p>`:''}</section>`:''}
+ <section class="box"><h2>${d.g==='chk'?'Les tours':'El jaryet'}</h2>${rows.length||d.now?`<div class="scroll"><table><thead><tr><th>${word}</th>${names.map(n=>`<th>${esc(n)}</th>`).join('')}</tr></thead><tbody>${d.now?`<tr class="now"><td>Taw: ${d.g==='chk'?'chkobba':'placé'}</td>${cells(d.now)}</tr>`:''}${rows.map(q=>`<tr><td>${esc(q.l)}${q.who?`<br><small class="mut">${esc(q.who)}</small>`:''}</td>${names.map((_,i)=>`<td class="${q.w===i?'z':''}">${N(L(q.v)[i])}${q.w===i?' ✓':''}</td>`).join('')}</tr>`).reverse().join('')}</tbody></table></div>${d.g==='chk'?'':'<p class="mut" style="margin-top:8px">✓ howa elli sakker.</p>'}`:'<p>Mazel ma tsajlet 7atta wa7da.</p>'}</section>`};
+const draw=()=>{const id=document.activeElement?.dataset?.a;app.innerHTML=!G?home():G==='chk'?chk():S.view==='setup'?setup():game();save();if(G)Live.sync(G,sum());if(id)app.querySelector(`[data-a="${id}"]`)?.focus({preventScroll:true})};
 const fixNames=()=>{S.names=S.names.map((n,i)=>n.trim()||defName(S.mode,i));S.players=S.players.map((p,i)=>p.map((n,k)=>n.trim()||defP(i,k)))};
 app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const[a,x,y,z]=b.dataset.a.split(':');let up=false;err='';
+ if(a==='own'){history.replaceState(null,'',location.pathname);location.reload();return}
+ if(a==='qr'){QR=!QR;draw();return}
+ if(a==='qx'){Live.stop(G);QR=false;draw();return}
+ QR=false;
  if(a==='home'||a==='pick'){G=x||null;draw();scrollTo(0,0);return}
  if(a.startsWith('k-')){cact(a.slice(2),x,y);return}
  if(a==='mode'&&x!==S.mode){S.mode=x;S.names=Array.from({length:x==='team'?2:4},(_,i)=>defName(x,i));S.players=defPl(S.names.length);S.first=null}
@@ -199,10 +232,12 @@ app.addEventListener('input',e=>{const t=e.target,D=t.dataset;
  if(D.k){t.value=t.value.replace(/\D/g,'');S[D.k]=num(t.value);
   if(D.k==='limit')app.querySelectorAll('[data-a^="lim:"]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a==='lim:'+S.limit))}
  if(D.p!==undefined){t.value=t.value.replace(/\D/g,'');S.d.s[D.p].pts=t.value;document.getElementById('o'+D.p).textContent=sg(calc(S.d,+D.p))}
- save()});
+ save();if(G)Live.sync(G,sum())});
 app.addEventListener('change',e=>{const D=e.target.dataset;if(G==='rami'&&S.view==='game'&&(D.k||D.pn||D.n!==undefined))setTimeout(()=>{const id=document.activeElement?.id;draw();if(id)document.getElementById(id)?.focus({preventScroll:true})},150)});
 const boot=d=>{try{const c=d?.C||JSON.parse(localStorage.getItem(KEY2));if(c?.names)C=Object.assign(cfresh(),c)}catch(e){}G=d?.C?d.G:d?.names?'rami':null;try{const o=d?.C?d.S:d?.names?d:JSON.parse(localStorage.getItem(KEY));if(o?.names){S=Object.assign(fresh(),o);if(!o.players)S.players=defPl(S.names.length);if(!o.v&&o.jk===50)S.jk=20;if(!(o.v>=3)&&o.limit===1000)S.limit=2500;S.v=3}}catch(e){}draw()};
-boot();
+const watchId=/^#g=([a-z0-9]{12,32})$/.exec(location.hash)?.[1];
+if(watchId){let last=null,html='';const show=m=>{if(m.data)last=m.data;const h=view(m.offline&&last?{offline:true,data:last}:m);if(h!==html)app.innerHTML=html=h};show({wait:true});Live.watch(watchId,show)}else boot();
+addEventListener('hashchange',()=>location.reload());
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script></body></html>
