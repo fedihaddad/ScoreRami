@@ -100,7 +100,7 @@ create or replace function rami.view(r rami.rooms, seat int) returns jsonb
 language sql stable set search_path = '' as $$
   select jsonb_build_object('id', r.id, 'v', r.v, 'n', r.n, 'team', r.team, 'limit', r.lim, 'phase', r.phase, 'names', to_jsonb(r.names), 'seat', seat - 1)
   || case when seat is null or r.phase = 'lobby' then '{}'::jsonb else jsonb_build_object(
-    'score', r.score, 'pls', r.pls, 'stock', cardinality(r.stock), 'pile', cardinality(r.pile), 'top', r.pile[cardinality(r.pile)],
+    'score', r.score, 'pls', r.pls, 'stock', cardinality(r.stock), 'pile', cardinality(r.pile), 'top', r.pile[cardinality(r.pile)], 'heap', to_jsonb(r.pile[greatest(1, cardinality(r.pile) - 3):]),
     'down', r.down, 'fr', r.fr, 'starter', r.starter - 1, 'turn', r.turn - 1, 'drawn', r.drawn,
     'must', case when seat = r.turn then r.must end,
     'late', r.turn_at < now() - interval '90 seconds',
@@ -203,7 +203,10 @@ declare i text; t text := replace(gen_random_uuid()::text || gen_random_uuid()::
 begin
   if p_n is null or p_n not between 2 and 4 or p_team is null or (p_team and p_n <> 4) or p_limit is null or p_limit not between 100 and 20000 then raise exception 'settings'; end if;
   if (select count(*) from rami.rooms) >= 2000 then raise exception 'full'; end if;
-  i := left(replace(gen_random_uuid()::text, '-', ''), 10);
+  loop -- a six-digit code people can read out
+    i := (100000 + floor(random() * 900000))::int::text;
+    exit when not exists (select 1 from rami.rooms where id = i);
+  end loop;
   sides := case when p_team then 2 else p_n end;
   insert into rami.rooms (id, n, team, lim, names, toks, score, pls, down, moved, fr)
   values (i, p_n, p_team, p_limit, array[rami.clean_name(p_name)] || array_fill(null::text, array[p_n - 1]),
