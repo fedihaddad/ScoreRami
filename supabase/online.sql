@@ -90,6 +90,29 @@ begin
   end loop;
 end $$;
 
+-- Taking a joker off the table. In a run: with the very card it stands for. In a set (A A joker) it stands for
+-- no suit in particular, so every missing card must be given. Returns the new formet and the joker, or nulls.
+create or replace function rami.swap(m int[], c int[], out cards int[], out jok int)
+language plpgsql immutable set search_path = '' as $$
+declare nat int[] := array(select x from unnest(m) x where x < 104); i int; a int[]; q record;
+begin
+  if exists (select 1 from unnest(c) x where x >= 104) then return; end if;
+  if (select count(distinct x % 13) from unnest(nat) x) = 1 then
+    select * into q from rami.norm(nat || c);
+    if q.cards is not null and cardinality(q.cards) = 4 and cardinality(nat) < cardinality(m) then
+      cards := q.cards; jok := (select x from unnest(m) x where x >= 104 limit 1);
+    end if;
+    return;
+  end if;
+  if cardinality(c) <> 1 then return; end if;
+  for i in 1..cardinality(m) loop
+    continue when m[i] < 104;
+    a := m; a[i] := c[1];
+    select * into q from rami.norm(a);
+    if q.cards = a then cards := a; jok := m[i]; return; end if;
+  end loop;
+end $$;
+
 create or replace function rami.side(r rami.rooms, seat int) returns int
 language sql immutable set search_path = '' as $$ select case when r.team then (seat - 1) % 2 + 1 else seat end $$;
 
@@ -362,9 +385,8 @@ begin
     c := array(select x::int from jsonb_array_elements_text(p_arg -> 'c') x);
     if cardinality(c) = 0 or not c <@ h or (select count(distinct x) from unnest(c) x) <> cardinality(c) then raise exception 'card'; end if;
     if p_act = 'swap' then
-      one := (select x from unnest(m.cards) x where x >= 104 limit 1);
-      if one is null or cardinality(c) <> 1 or c[1] >= 104 then raise exception 'meld'; end if;
-      select * into q from rami.norm(array_remove(m.cards, one) || c);
+      select * into q from rami.swap(m.cards, c);
+      one := q.jok;
     else
       if cardinality(c) >= cardinality(h) then raise exception 'keep'; end if;
       select * into q from rami.norm(m.cards || c);

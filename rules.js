@@ -31,6 +31,21 @@ const Rami = (() => {
     return null;
   }
 
+  // Taking a joker off a formet on the table with cards c: the new formet, or null. In a run c is the very card
+  // the joker stands for. In a set (A A joker) it stands for no suit, so every missing card must be given.
+  function swap(m, c) {
+    const nat = m.filter(x => !joker(x));
+    if (!c.length || c.some(joker) || nat.length === m.length) return null;
+    if (new Set(nat.map(rank)).size === 1) { const n = norm(nat.concat(c)); return n && n.cards.length === 4 ? n.cards : null; }
+    if (c.length !== 1) return null;
+    for (let i = 0; i < m.length; i++) if (joker(m[i])) {
+      const a = m.slice(); a[i] = c[0];
+      const n = norm(a);
+      if (n && n.cards.every((x, k) => x === a[k])) return a;
+    }
+    return null;
+  }
+
   // Every formet that can be made from these cards (one joker at most per formet of three).
   function all(cards) {
     const out = [], nat = cards.filter(c => !joker(c)), jok = cards.filter(joker), seen = new Set();
@@ -73,6 +88,6 @@ const Rami = (() => {
     return { melds: res.list.map(m => norm(m.nat.concat(spare.splice(0, m.j))).cards), pts: res.pts };
   }
 
-  return { norm: c => norm(c), best, joker, rank, suit };
+  return { swap, norm: c => norm(c), best, joker, rank, suit };
 })();
 if (typeof module === 'object') module.exports = Rami;

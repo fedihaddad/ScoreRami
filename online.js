@@ -152,12 +152,15 @@ const myTurn = () => V.phase === 'play' && V.turn === V.seat;
 const need = () => V.high ? V.high.x + 1 : 71; // points to go down: 71, then more than the best so far
 const chosen = () => V.hand.filter(c => sel.has(c));
 const plus = p => flash && flash.p === p && Date.now() < flash.t ? '<em class="plus">+30</em>' : '';
-function move(m) { // what the chosen cards can do to a formet on the table
+function moves(m) { // what the chosen cards can do to a formet on the table: take its joker, be added, or both
   const c = chosen();
-  if (!myTurn() || !V.drawn || !V.down[V.seat] || !c.length || V.must !== null) return null;
-  const j = m.c.find(Rami.joker);
-  if (c.length === 1 && !Rami.joker(c[0]) && j !== undefined && Rami.norm(m.c.filter(x => x !== j).concat(c))) return 'swap';
-  return c.length < V.hand.length && Rami.norm(m.c.concat(c)) ? 'add' : null;
+  if (!myTurn() || !V.drawn || !V.down[V.seat] || !c.length || V.must !== null) return [];
+  return [Rami.swap(m.c, c) && 'swap', c.length < V.hand.length && Rami.norm(m.c.concat(c)) && 'add'].filter(Boolean);
+}
+function onMeld(i) { // does it, or asks when there is a choice
+  const k = moves(V.melds[i]);
+  if (k.length === 1) act(k[0], { m: i, c: chosen() }); else if (k.length) { ask = 'joker' + i; draw(); }
+  return k.length > 0;
 }
 const placeable = c => !Rami.joker(c) && V.melds.some(m => Rami.norm(m.c.concat(c)));
 function status() {
@@ -192,6 +195,8 @@ function overlay() {
   const box = (c, h, p, yes, no) => `<div class="over"><section class="box" style="text-align:center"><div class="deck">${card(c)}</div><h2>${h}</h2><p>${p}</p>${yes}${no}</section></div>`, no = btn('ask:', 'Le');
   if (ask === 'take' && V.top !== null && !V.drawn) return box(V.top, 'Te5ou el matyoucha?', `Lazem tahbet biha taw b ${need()} wala akther. Ken trajja3ha: +30.`, btn('take:1', 'Ne5ouha', 'class="go"'), no);
   if (ask === 'untake' && V.must !== null) return box(V.must, 'Trajja3ha?', 'Ghalta: +30 3likom.', btn('untake', 'Rajja3ha', 'class="go"'), no);
+  const jm = ask.startsWith('joker') && V.melds[+ask.slice(5)];
+  if (jm && moves(jm).length === 2) return box(jm.c.find(Rami.joker), 'Te5ou el joker?', 'Wala tzid el carta w el joker yab9a 3al tawla.', btn('put:swap', 'Ne5ou el joker', 'class="go"'), btn('put:add', 'Nzid el carta bark') + btn('ask:', 'Batel'));
   if (sheet) return `<div class="over"><section class="box"><h2>El score, youfa fi ${V.limit}</h2><div class="row">${sides().map(i => `<p style="flex:1"><b style="font-size:28px">${V.score[i] + V.pls[i]}</b><br>${sideName(i)}</p>`).join('')}</div>${V.rounds.length ? history() : ''}${btn('sheet', 'Sakker', 'class="go"')}${btn('leave', 'O5rej lel Jeux')}<p class="mut">Ken 5rajt, et tawla to93ed w tnajem terja3elha.</p></section></div>`;
   if (V.phase === 'deal') {
     const d = (V.starter + V.n - 1) % V.n, me = d === V.seat;
@@ -215,7 +220,7 @@ function table() {
   return `<div class="stage ${rot() ? 'rot' : ''} ${wide() ? 'wide' : ''}"><div class="table"><div class="bar">${btn('sheet', sides().map(i => `<span>${sideName(i)}<b>${V.score[i] + V.pls[i]}</b></span>`).join(''), `class="sc ${V.score.length > 2 ? 'many' : ''}"`)}${flat() ? '' : btn('rot', turnIt, 'aria-label="Dawwar et tawla"')}${btn('mute', loud, `aria-label="${form.mute ? 'Cha33el es sout' : 'Sakker es sout'}"`)}</div>
   <div class="felt ${V.melds.length > 5 ? 'busy' : ''} ${V.melds.length ? '' : 'none'}"><div class="pods">${others.map(p => `<div class="pod ${V.phase === 'play' && V.turn === p ? 'on' : ''} ${V.down[p] ? 'hb' : ''} ${gone(p) ? 'gone' : ''}"><i class="ava" aria-hidden="true">${face(p)}</i><strong>${nm(p)}</strong><span>${gone(p) ? gone(p)[1] : V.fr[p] && !V.melds.length ? 'Friche?' : V.counts[p]}</span>${gone(p) ? `<em class="why" aria-hidden="true">${gone(p)[0]}</em>` : ''}${plus(p)}</div>`).join('')}</div>
   <div class="mid">${btn('draw', (V.stock ? back.repeat(Math.min(3, V.stock)) : '<span class="hole"></span>') + `<small>${V.stock}</small>`, `class="stock ${on ? 'glow' : ''}" aria-label="Ejbed mel paquet, ${V.stock} kwaret"`)}${btn('take', '<span class="hole"></span>' + heap.map((c, i) => card(c, land && i === heap.length - 1 ? 'land' : '', `rotate:${(c * 37) % 17 - 8}deg`)).join(''), `class="${on && V.top !== null ? 'glow' : ''}" aria-label="El matyoucha: ${V.top === null ? 'fer8a' : cardName(V.top)}"`)}${V.high ? `<p class="top">Man3a <b>${V.high.x}</b></p>` : ''}</div>
-  <div class="melds">${V.melds.map((m, i) => { const k = move(m); return btn('meld:' + i, m.c.map(c => card(c)).join(''), `class="meld ${k ? 'ok' : ''}" aria-label="Formet: ${m.c.map(cardName).join(', ')}"`); }).join('')}</div></div>
+  <div class="melds">${V.melds.map((m, i) => { const k = moves(m).length; return btn('meld:' + i, m.c.map(c => card(c)).join(''), `class="meld ${k ? 'ok' : ''}" aria-label="Formet: ${m.c.map(cardName).join(', ')}"`); }).join('')}</div></div>
   <p class="status ${cls}" role="status" style="position:relative">${st}${plus(V.seat)}</p><div class="hand">${fan()}</div><div class="acts">${actions()}</div></div>${overlay()}</div>`;
 }
 
@@ -349,6 +354,7 @@ function play(a, x) {
   if (a === 'rot') { form.rot = !form.rot; keep(); }
   if (a === 'mute') { form.mute = !form.mute; keep(); wake(); }
   if (a === 'ask') ask = x || '';
+  if (a === 'put') return act(x, { m: +ask.slice(5), c: chosen() });
   if (a === 'create') return enter('rami_create', { p_n: form.team ? 4 : form.n, p_team: form.team, p_limit: form.limit });
   if (a === 'sit') return enter('rami_join', { p_id: id, p_seat: +x }, true);
   if (a === 'copy') { navigator.clipboard?.writeText(link()).then(() => { note = 'Tnsa5: ab3thou l s7abek.'; draw(); }, () => { note = esc(link()); draw(); }); return; }
@@ -361,7 +367,7 @@ function play(a, x) {
     if (!myTurn()) note = ERR.turn; else if (V.drawn) note = ERR.drawn; else if (a === 'take' && V.top !== null && !V.down[V.seat] && !x) ask = 'take'; else if (a === 'draw' || V.top !== null) return act(a);
   }
   if (a === 'down') return act('down', { m: Rami.best(chosen(), 0, true).melds });
-  if (a === 'meld') { const m = V.melds[x], k = move(m); if (k) return act(k, { m: +x, c: chosen() }); if (sel.size) note = V.down[V.seat] ? ERR.meld : ERR.notdown; }
+  if (a === 'meld') { if (onMeld(+x)) return; if (sel.size) note = V.down[V.seat] ? ERR.meld : ERR.notdown; }
   if (a === 'discard') return act('discard', { c: +x });
   draw();
 }
@@ -400,8 +406,7 @@ addEventListener('pointerup', e => {
   if (d.out) { // onto a formet that takes it, otherwise onto the pile
     const i = d.over ? +d.over.dataset.a.split(':')[1] : -1, was = new Set(sel);
     sel = new Set(was.has(d.c) ? was : [d.c]);
-    const k = i >= 0 && V.melds[i] ? move(V.melds[i]) : null;
-    if (k) return act(k, { m: i, c: chosen() });
+    if (i >= 0 && V.melds[i] && onMeld(i)) return;
     sel = was;
     return toss(d.c);
   }

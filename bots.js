@@ -41,10 +41,14 @@ const Bot = (() => {
     if (b.melds.length && (down || b.pts >= need(v))) return { a: 'down', x: { m: b.melds } };
     if (down) {
       for (let m = 0; m < v.melds.length; m++) {
-        const cards = v.melds[m].c, j = cards.find(R.joker);
+        const cards = v.melds[m].c, nat = v.hand.filter(natural);
+        for (const c of nat) {
+          if (R.swap(cards, [c])) return { a: 'swap', x: { m, c: [c] } };
+          const d = nat.find(d => d > c && R.swap(cards, [c, d]));
+          if (d !== undefined) return { a: 'swap', x: { m, c: [c, d] } };
+        }
         for (const c of v.hand) {
           if (!natural(c)) continue;
-          if (j !== undefined && R.norm(cards.filter(x => x !== j).concat(c))) return { a: 'swap', x: { m, c: [c] } };
           // The last card is for throwing, and had better not be one that fits.
           if (v.hand.filter(natural).length > 1 && R.norm(cards.concat(c))) return { a: 'add', x: { m, c: [c] } };
         }
