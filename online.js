@@ -55,30 +55,43 @@ function fit() {
 }
 
 // ----- sounds -----
-let ctx = null; const bank = {};
+// Recordings of real cards. Each kind has several takes, so the same one is never heard twice in a row.
+const TAKES = { draw: 6, throw: 4, down: 4, shuffle: 0, fan: 2, tap: 2, chips: 2 }, LOUD = { draw: .7, throw: .9, down: .8, shuffle: .8, fan: .6, tap: .55, chips: .6 };
+let ctx = null; const bank = {}, lastTake = {};
+// Downloaded as the page opens; a phone only lets them play after the first touch.
+const raw = form.mute ? [] : load();
+function load() { return Object.entries(TAKES).flatMap(([k, n]) => n ? Array.from({ length: n }, (_, i) => k + (i + 1)) : [k]).map(f => [f, fetch(`sounds/${f}.mp3`).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null)]); }
 function wake() {
   if (form.mute) return;
   const A = window.AudioContext || window.webkitAudioContext;
   if (!A) return;
-  if (!ctx) { ctx = new A(); ['draw', 'throw', 'down', 'shuffle', 'close', 'turn', 'bad'].forEach(n => fetch(`sounds/${n}.mp3`).then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b, x => { bank[n] = x; }, () => {})).catch(() => {})); }
+  if (!ctx) {
+    ctx = new A();
+    if (!raw.length) raw.push(...load());
+    raw.forEach(([f, got]) => got.then(b => b && ctx.decodeAudioData(b, x => { bank[f] = x; }, () => {})));
+  }
   if (ctx.state !== 'running') ctx.resume().catch(() => {});
 }
-function snd(n, at = 0) {
-  if (form.mute || !ctx || !bank[n] || document.hidden) return;
-  const s = ctx.createBufferSource(); s.buffer = bank[n]; s.playbackRate.value = /draw|throw/.test(n) ? .94 + Math.random() * .12 : 1;
-  s.connect(ctx.destination); s.start(ctx.currentTime + at);
+function snd(kind, at = 0, loud = 1, take = 0) {
+  const n = TAKES[kind];
+  if (n && !take) { take = 1 + Math.floor(Math.random() * n); if (take === lastTake[kind]) take = take % n + 1; lastTake[kind] = take; }
+  const buffer = bank[n ? kind + take : kind];
+  if (form.mute || !ctx || !buffer || document.hidden) return;
+  const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buffer; g.gain.value = LOUD[kind] * loud;
+  s.connect(g).connect(ctx.destination); s.start(ctx.currentTime + at);
 }
+const knock = at => { snd('tap', at, 1, 1); snd('tap', at + .13, .8, 2); };
 addEventListener('pointerdown', wake, true); addEventListener('click', wake, true);
 // What changed on the table since the last look, as sounds. Own moves were already heard when touched.
 function hear(was, v, own) {
   const on = m => m.reduce((n, x) => n + x.c.length, 0), up = v.pls && was.pls ? v.pls.findIndex((x, i) => x > was.pls[i]) : -1;
-  if (was.phase !== 'play' && v.phase === 'play') { snd('shuffle'); for (let i = 0; i < 6; i++) snd('draw', 1.1 + i * .11); if (v.turn === v.seat) snd('turn', 1.9); return; }
+  if (was.phase !== 'play' && v.phase === 'play') { for (let i = 0; i < 8; i++) snd('draw', i * .12, .8); if (v.turn === v.seat) knock(1.3); return; }
   if (was.phase !== 'play') return;
   if (!own) { if (v.stock < was.stock || v.pile < was.pile) snd('draw'); if (v.pile > was.pile) snd('throw'); }
   if (on(v.melds) > on(was.melds)) snd('down');
-  if (v.phase !== 'play') return snd('close', .15);
-  if (up >= 0) snd('bad', .15);
-  if (v.turn === v.seat && was.turn !== v.turn) snd('turn', .35);
+  if (v.phase !== 'play') { if (v.rounds.at(-1).c !== null) { snd('throw', .1, 1.1); snd('fan', .35, 1.2, 1); } return; }
+  if (up >= 0) { snd('chips', .2, 1, 1); snd('chips', .36, 1, 2); }
+  if (v.turn === v.seat && was.turn !== v.turn) knock(.45);
   const e = up >= 0 && [...v.log].reverse().find(x => x.a === 'place' || x.a === 'back');
   if (e) { flash = { p: e.p, t: Date.now() + 2400 }; setTimeout(() => { if (flash && Date.now() >= flash.t) { flash = null; draw(); } }, 2500); }
 }
@@ -220,7 +233,8 @@ function accept(v, own) {
   if (V && v.v < V.v) return;
   const was = V, round = was && (was.phase !== 'play') && v.phase === 'play';
   V = v;
-  if (was?.hand && v.hand) hear(was, v, own);
+  if (v.phase === 'deal' && v.hand && was?.phase !== 'deal') snd('shuffle');
+  if (was && v.hand && (was.hand || was.phase === 'lobby')) hear(was, v, own);
   if (v.hand) {
     const has = new Set(v.hand);
     if (round || !was) order = [];
@@ -339,7 +353,7 @@ function play(a, x) {
   if (a === 'sit') return enter('rami_join', { p_id: id, p_seat: +x }, true);
   if (a === 'copy') { navigator.clipboard?.writeText(link()).then(() => { note = 'Tnsa5: ab3thou l s7abek.'; draw(); }, () => { note = esc(link()); draw(); }); return; }
   if (a === 'sheet') sheet = !sheet;
-  if (a === 'sort') { by++; sortHand(); }
+  if (a === 'sort') { by++; sortHand(); snd('fan', 0, .8, 2); }
   if (['deal', 'next', 'friche', 'skip', 'untake'].includes(a)) return act(a);
   if (a === 'nodrop') sure = null;
   if (a === 'take' && myTurn() && V.drawn && sel.size === 1) return toss(chosen()[0]);
