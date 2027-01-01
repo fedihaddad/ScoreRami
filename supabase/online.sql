@@ -364,7 +364,7 @@ language plpgsql volatile set search_path = '' as $$
 declare i text; t text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''); sides int;
 begin
   if p_n is null or p_n not between 2 and 4 or p_team is null or (p_team and p_n <> 4) or p_limit is null
-    or (p_game = 'chk' and p_limit not between 5 and 101) or (p_game = 'rami' and p_limit not between 100 and 20000) then raise exception 'settings'; end if;
+    or (p_game = 'chk' and (p_limit not between 5 and 101 or p_n = 4 and not p_team)) or (p_game = 'rami' and p_limit not between 100 and 20000) then raise exception 'settings'; end if;
   if (select count(*) from rami.rooms) >= 2000 then raise exception 'full'; end if;
   loop -- a six-digit code people can read out
     i := (100000 + floor(random() * 900000))::int::text;
