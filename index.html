@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="aeb-Latn"><head><meta charset="utf-8">
 <title>Score Rami</title>
-<meta name="description" content="E7seb el score mta3 el rami w el chkobba fel 9ahwa.">
+<meta name="description" content="E7seb el score mta3 el rami, el chkobba w el belote fel 9ahwa.">
 <meta name="theme-color" content="#8f1027">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -53,9 +53,9 @@ label{display:block;font-weight:500}label input{margin-top:4px}
 th,td{text-align:right;padding:6px 8px;border-top:1px solid var(--line)}thead th{border:0;font-size:14px;max-width:110px;overflow-wrap:anywhere}
 th:first-child,td:first-child{text-align:left;padding-left:0}td.z{font-weight:700;color:var(--red)}td button{padding:4px 12px}
 .pick{display:grid;gap:16px}
-.pick button{display:grid;grid-template-columns:minmax(0,45%) minmax(0,1fr);column-gap:16px;align-items:center;text-align:left;padding:20px 16px;border-radius:14px;border:0;box-shadow:0 6px 0 var(--deep);background:var(--gold)}
+.pick button{display:grid;grid-template-columns:minmax(0,45%) minmax(0,1fr);column-gap:16px;align-items:center;text-align:left;padding:16px;border-radius:14px;border:0;box-shadow:0 6px 0 var(--deep);background:var(--gold)}
 .pick strong{font-size:32px;line-height:1.1}
-.pick svg{width:100%;height:170px}
+.pick svg{max-height:17vh;width:100%;height:170px}
 .pt{display:grid;gap:6px;border-top:1.5px solid var(--line);padding:14px 0}.pt .mut{font-weight:400}.pt .row{flex-wrap:nowrap}.pt button{overflow-wrap:anywhere}
 .jar{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:10px;background:var(--gold);color:var(--ink);margin:0 -16px 14px;padding:8px 16px}
 .jar span{flex:1;overflow-wrap:anywhere}.jar b{font-size:20px}.jar button{font-size:14px;padding:6px 12px}
@@ -63,6 +63,7 @@ th:first-child,td:first-child{text-align:left;padding-left:0}td.z{font-weight:70
 .tm{border-top:1.5px solid var(--line);padding-top:12px;display:grid;gap:8px}.tm output{font-weight:700;font-size:18px;color:var(--red);overflow-wrap:anywhere}
 tr.now td{background:#fff3d6}
 .hd{display:grid;gap:6px}.ch{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.ch button{padding:8px 0}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.duo label{overflow-wrap:anywhere}.q3{display:grid;gap:6px;margin-bottom:16px}.q3 p{font-weight:500}.q3 .row>button{overflow-wrap:anywhere}.an{display:grid;gap:6px;margin-bottom:12px}.an .ch{grid-template-columns:repeat(6,minmax(0,1fr))}
 </style></head><body><main id="app"></main>
 <script src="vendor/qrcode.js"></script>
 <script src="live.js"></script>
@@ -80,7 +81,26 @@ let G=null;
 const KEY2='chkobba-score-1',cblank=()=>({p:{},c:[0,0]}),cfresh=()=>({view:'setup',names:['A7na','Homa'],limit:21,rounds:[],d:cblank(),hold:null,edit:null,ask:null});
 let C=cfresh();
 const PTS=[['karta','Karta','Elli 3andou akther men 20 warka',1],['dinari','Dinari','Elli 3andou akther men 5 dinari',1],['sab3a','Sab3a el 7aya','Elli klé el 7 dinari',0],['bermila','Bermila','Akther 7. Ken 2 w 2, akther 6',1]];
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(KEY2,JSON.stringify(C))}catch(e){}};
+const KEY3='belote-score-1',bblank=()=>({t:null,p:['',''],cap:null,bl:null,an:[0,0]}),bfresh=()=>({view:'setup',mode:'cl',names:['A7na','Homa'],limit:1001,ann:true,cap:252,rounds:[],d:bblank(),hold:null,edit:null,ask:null});
+let B=bfresh();
+// One belote round, before any points held over from a tie.
+const bround=q=>{
+ if(B.mode==='li')return{v:q.p.map(x=>num(x)),st:''};
+ if(q.t===null)return{v:[0,0],st:''};
+ const t=q.t,o=1-t,bel=i=>q.bl===i?20:0,an=q.an,v=[0,0];
+ if(q.cap===t){v[t]=B.cap+an[t]+bel(t);v[o]=bel(o);return{v,st:'capot',win:t}}
+ if(q.cap===o){v[o]=B.cap+an[0]+an[1]+bel(o);v[t]=bel(t);return{v,st:'dedans',win:o}}
+ if(q.p[0]==='')return{v,st:''};
+ const all=[0,1].map(i=>num(q.p[i])+an[i]+bel(i));
+ if(all[t]>all[o])return{v:all,st:'mchet',win:t};
+ if(all[t]===all[o]){v[o]=all[o];return{v,st:'litige',pot:all[t]}}
+ v[o]=162+an[0]+an[1]+bel(o);v[t]=bel(t);return{v,st:'dedans',win:o}};
+// A tie holds the taker's points for whoever wins the next round.
+const bplay=rounds=>{let pot=0;const rows=rounds.map(q=>{const x=bround(q),v=[...x.v];if(x.pot)pot+=x.pot;else if(x.win!==undefined){v[x.win]+=pot;pot=0}return{v,st:x.st,t:q.t}});return{rows,pot,tot:[0,1].map(i=>rows.reduce((a,x)=>a+x.v[i],0))}};
+// The round being typed, with the points held over from the rounds before it.
+const bnow=()=>{const at=B.edit===null?B.rounds.length:B.edit;return bplay([...B.rounds.slice(0,at),B.d]).rows[at]};
+const ST={mchet:'Mchet',dedans:'Dedans',litige:'Litige',capot:'Capot'};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(KEY2,JSON.stringify(C));localStorage.setItem(KEY3,JSON.stringify(B))}catch(e){}};
 const ccalc=(r,i)=>PTS.filter(q=>r.p[q[0]]===i).length+r.c[i];
 const ctot=()=>[0,1].map(i=>C.rounds.reduce((a,r)=>a+ccalc(r,i),0));
 const sg=n=>n<0?'−'+-n:'+'+n;
@@ -125,7 +145,7 @@ const game=()=>{const base=totals(),live=S.edit===null?S.d:S.hold,over=S.rounds.
  ${S.ask==='new'?`<section class="box"><h2>Tebda tor7 jdid?</h2><p style="margin-bottom:12px">El score hedha yetfassa5.</p><div class="row">${btn('close','Le, kammel')}${btn('reset','Ey, tor7 jdid')}</div></section>`:''}
  ${S.ask==='set'?`<section class="box f"><h2 style="margin:0">Règles</h2>${names()}${limit()}${rules()}<p class="mut">Ay tabdil ye7seb 3al jaryet el kol, 7atta elli fetou.</p>${btn('close','Sakker el règles')}</section>`:''}
  ${over?'':`<div class="jar"><span>Jarya ${played()+1}${starter()===null?': chkoun yebda?':` mta3 <b>${esc(jname(starter()))}</b>`}</span>${starter()===null?'':btn('jb','Badel',S.ask==='jar')}</div>${starter()===null||S.ask==='jar'?`<section class="box"><h2>Jarya mta3 chkoun taw?</h2>${startPick(starter())}</section>`:''}`}
- <div class="left"><div><span>Nel3bou 3ala ${S.limit}</span><strong>Mazel ${Math.max(0,S.limit-mx)}</strong></div>${btn('qr',`<svg viewBox="0 0 7 7" aria-hidden="true" fill="currentColor"><path fill-rule="evenodd" d="M0 0h3v3H0zM.75.75v1.5h1.5V.75zM4 0h3v3H4zM4.75.75v1.5h1.5V.75zM0 4h3v3H0zM.75 4.75v1.5h1.5v-1.5zM4 4h1v1H4zM6 4h1v1H6zM5 5h1v1H5zM4 6h1v1H4zM6 6h1v1H6z"/></svg>QR code`,QR)}</div>${qrBox()}
+ <div class="left"><div><span>Nel3bou 3ala ${S.limit}</span><strong>Mazel ${Math.max(0,S.limit-mx)}</strong></div>${btn('qr',QRI+'QR code',QR)}</div>${qrBox()}
  <section class="cards ${t.length>2?'many':''}">${S.names.map((n,i)=>`<div class="card ${i%2?'r':''} ${S.rounds.length&&mx>min&&t[i]===min?'lead':''}"><i aria-hidden="true">${SU[i]}</i><h3>${esc(n)}</h3><b>${t[i]}</b>${over||S.edit!==null?'':`${S.d.s[i].pl?`<small>Placé: ${S.d.s[i].pl} (+${S.d.s[i].pl*S.pl})</small>`:''}<div class="pr">${btn(`st:${i}:pl:1`,'Placé +'+S.pl,undefined,`class="pq" aria-label="Placé +${S.pl}: ${esc(n)}"`)}${S.d.s[i].pl?btn(`st:${i}:pl:-1`,'−',undefined,`class="pq mn" aria-label="Na77i placé: ${esc(n)}"`):''}</div>`}</div>`).join('')}</section>
  ${over?`<section class="box win"><h2>${w.length>1?'Ta3adol: '+w.map(esc).join(' w '):esc(w[0])+' reb7!'}</h2><p style="margin-bottom:12px">${w.length===t.length?'':'5sar: '+S.names.filter((_,i)=>t[i]===mx).map(esc).join(' w ')+' ('+mx+')'}</p>${btn('reset','Revanche',undefined,'style="width:100%"')}</section>`:''}
  ${!over||S.edit!==null?entry():''}
@@ -133,9 +153,11 @@ const game=()=>{const base=totals(),live=S.edit===null?S.d:S.hold,over=S.rounds.
 const cd=(x,y,rot,t,c)=>`<g transform="translate(${x} ${y}) rotate(${rot})"><rect x="-38" y="-56" width="76" height="112" rx="8" fill="#fff" stroke="#6b0a1c" stroke-width="2"/><text x="-31" y="-34" font-size="20" font-weight="700" fill="${c}">${t[0]}</text>${t[1]}</g>`;
 const dia=(x,y)=>`<path d="M${x} ${y-10}l8 10-8 10-8-10z" fill="#c8102e"/>`;
 const big=(q,c)=>`<text y="22" text-anchor="middle" font-size="58" fill="${c}">${q}</text>`;
+const QRI=`<svg viewBox="0 0 7 7" aria-hidden="true" fill="currentColor"><path fill-rule="evenodd" d="M0 0h3v3H0zM.75.75v1.5h1.5V.75zM4 0h3v3H4zM4.75.75v1.5h1.5V.75zM0 4h3v3H0zM.75 4.75v1.5h1.5v-1.5zM4 4h1v1H4zM6 4h1v1H6zM5 5h1v1H5zM4 6h1v1H4zM6 6h1v1H6z"/></svg>`;
 const home=()=>`<header><h1>Chnoua bech tel3bou?</h1></header><section class="pick">
  ${btn('pick:rami',`<svg viewBox="-85 -80 170 160" aria-hidden="true">${cd(-34,6,-16,['A',big('♠','#24090f')],'#24090f')}${cd(0,-4,0,['K',big('♥','#c8102e')],'#c8102e')}${cd(34,6,16,['Q',big('♣','#24090f')],'#24090f')}</svg><strong>Rami</strong>`)}
- ${btn('pick:chk',`<svg viewBox="-85 -80 170 160" aria-hidden="true"><g transform="scale(1.3)">${cd(0,0,0,['7',[[-13,-28],[13,-28],[0,-14],[-13,2],[13,2],[-13,32],[13,32]].map(q=>dia(...q)).join('')],'#c8102e')}</g></svg><strong>Chkobba</strong>`)}</section>`;
+ ${btn('pick:chk',`<svg viewBox="-85 -80 170 160" aria-hidden="true"><g transform="scale(1.3)">${cd(0,0,0,['7',[[-13,-28],[13,-28],[0,-14],[-13,2],[13,2],[-13,32],[13,32]].map(q=>dia(...q)).join('')],'#c8102e')}</g></svg><strong>Chkobba</strong>`)}
+ ${btn('pick:bel',`<svg viewBox="-85 -80 170 160" aria-hidden="true">${cd(-24,2,-12,['V',big('♥','#c8102e')],'#c8102e')}${cd(26,4,12,['9',big('♥','#c8102e')],'#c8102e')}</svg><strong>Belote</strong>`)}</section>`;
 const cset=()=>`<div class="g">${C.names.map((n,i)=>`<label>${i?'Lo5ra':'Équipe wala la3eb'}<input id="cn${i}" data-cn="${i}" maxlength="18" value="${esc(n)}"></label>`).join('')}</div>
  <div class="f" style="gap:8px"><label>Tor7 youfa fi<input id="climit" data-cl="1" inputmode="numeric" maxlength="4" value="${C.limit}"></label><div class="row">${[11,21,31].map(v=>btn('k-lim:'+v,v,C.limit===v)).join('')}</div></div>`;
 const centry=()=>{const d=C.d,n=C.names.map(esc);return`<section class="box"><h2>${C.edit===null?'Tour '+(C.rounds.length+1):'Badel tour '+(C.edit+1)}</h2>
@@ -149,7 +171,7 @@ const chk=()=>{if(C.view==='setup')return`<header><h1>Chkobba</h1>${btn('home','
  return`<header><h1>Chkobba</h1>${btn('home','Jeux')}${btn('k-set','Règles',C.ask==='set')}${btn('k-new','Tor7 jdid')}</header>
  ${C.ask==='new'?`<section class="box"><h2>Tebda tor7 jdid?</h2><p style="margin-bottom:12px">El score hedha yetfassa5.</p><div class="row">${btn('k-close','Le, kammel')}${btn('k-reset','Ey, tor7 jdid')}</div></section>`:''}
  ${C.ask==='set'?`<section class="box f"><h2 style="margin:0">Règles</h2>${cset()}${btn('k-close','Sakker el règles')}</section>`:''}
- <div class="left"><div><span>Nel3bou 3ala ${C.limit}</span><strong>Mazel ${Math.max(0,C.limit-mx)}</strong></div>${btn('qr',`<svg viewBox="0 0 7 7" aria-hidden="true" fill="currentColor"><path fill-rule="evenodd" d="M0 0h3v3H0zM.75.75v1.5h1.5V.75zM4 0h3v3H4zM4.75.75v1.5h1.5V.75zM0 4h3v3H0zM.75 4.75v1.5h1.5v-1.5zM4 4h1v1H4zM6 4h1v1H6zM5 5h1v1H5zM4 6h1v1H4zM6 6h1v1H6z"/></svg>QR code`,QR)}</div>${qrBox()}
+ <div class="left"><div><span>Nel3bou 3ala ${C.limit}</span><strong>Mazel ${Math.max(0,C.limit-mx)}</strong></div>${btn('qr',QRI+'QR code',QR)}</div>${qrBox()}
  <section class="cards">${C.names.map((n,i)=>`<div class="card ${i?'':'r'} ${t[i]>t[1-i]?'lead':''}"><i aria-hidden="true">${i?'♠':'♦'}</i><h3>${esc(n)}</h3><b>${t[i]}</b>${over||C.edit!==null?'':btn(`k-c:${i}:1`,'Chkobba +1',undefined,`class="pq" aria-label="Chkobba +1: ${esc(n)}"`)}</div>`).join('')}</section>
  ${over?`<section class="box win"><h2>${esc(C.names[w])} reb7!</h2><p style="margin-bottom:12px">${base[w]} - ${base[1-w]}</p>${btn('k-reset','Revanche',undefined,'style="width:100%"')}</section>`:mb>=C.limit?'<p style="margin-bottom:14px">Ta3adol: zidou tour bech ta3rfou chkoun yerba7.</p>':''}
  ${!over||C.edit!==null?centry():''}
@@ -168,6 +190,63 @@ const cact=(a,x,y)=>{let up=false;const names=()=>C.names=C.names.map((n,i)=>n.t
  if(a==='close'){names();if(C.limit<1)C.limit=21;C.ask=null}
  if(a==='reset'){Object.assign(C,{view:'setup',rounds:[],d:cblank(),hold:null,edit:null,ask:null});up=true}
  draw();if(up)scrollTo(0,0);if(a==='edit')app.querySelector('.pt').scrollIntoView({block:'center'})};
+const bset=first=>`${first?`<div class="row">${btn('b-mode:cl','Classique',B.mode==='cl')}${btn('b-mode:li','Libre',B.mode==='li')}</div><p class="mut">${B.mode==='cl'?'Tekteb 9adech jebet équipe wa7da, w el be9i yet7seb wa7dou.':'Tekteb el points mta3 kol équipe kima te7sbouhom entouma.'}</p>`:''}
+ <div class="g">${B.names.map((n,i)=>`<label>Équipe ${i+1}<input id="bn${i}" data-bn="${i}" maxlength="18" autocomplete="off" value="${esc(n)}"></label>`).join('')}</div>
+ <div class="f" style="gap:8px"><label>Tor7 youfa fi<input id="blimit" data-bk="limit" inputmode="numeric" maxlength="5" value="${B.limit}"></label><div class="row">${[501,1001].map(v=>btn('b-lim:'+v,v,B.limit===v)).join('')}</div></div>
+ ${B.mode==='li'?'':`<div class="q3" style="margin:0"><p>Te7sbou el annonces? (tierce, 50, 100, carré)</p><div class="row">${btn('b-ann:1','Ey',B.ann)}${btn('b-ann:0','Le',!B.ann)}</div></div><label>Capot<input id="bcap" data-bk="cap" inputmode="numeric" maxlength="4" value="${B.cap}"></label>`}`;
+const bentry=()=>{const d=B.d,n=B.names.map(esc),x=bnow(),three=(k,l,v)=>`<div class="q3"><p>${l}</p><div class="row">${btn(`b-${k}:n`,'Le',v===null)}${[0,1].map(i=>btn(`b-${k}:${i}`,n[i],v===i)).join('')}</div></div>`,
+ pts=`<div class="duo">${[0,1].map(i=>`<label>${n[i]}<input id="bp${i}" data-bp="${i}" inputmode="numeric" maxlength="4" placeholder="0" autocomplete="off" value="${esc(d.p[i])}"></label>`).join('')}</div>`;
+ return`<section class="box"><h2>${B.edit===null?'Jarya '+(B.rounds.length+1):'Badel jarya '+(B.edit+1)}</h2>
+ ${B.mode==='li'?`<div class="q3"><p>9adech jebet kol équipe?</p>${pts}</div>`:`<div class="q3"><p>Chkoun 5dha?</p><div class="row">${[0,1].map(i=>btn('b-t:'+i,n[i],d.t===i)).join('')}</div></div>
+ ${d.cap===null?`<div class="q3"><p>El points (b dix de der)</p>${pts}<p class="mut" style="font-weight:400">Ekteb wa7da bark, el lo5ra tet7seb wa7adha: el majmou3 162.</p></div>`:''}
+ ${three('cap','Capot?',d.cap)}${three('bl','Belote-rebelote? (+20)',d.bl)}
+ ${B.ann?`<div class="q3" style="margin-bottom:4px"><p>Annonces</p></div>${[0,1].map(i=>`<div class="an"><div class="st"><span>${n[i]}</span><b>+${d.an[i]}</b></div><div class="ch">${[20,50,100,150,200].map(v=>btn(`b-an:${i}:${v}`,v,undefined,`aria-label="Zid annonce ${v}: ${n[i]}"`)).join('')}${btn(`b-an:${i}:0`,'✕',undefined,`aria-label="Fassa5 el annonces: ${n[i]}"`)}</div></div>`).join('')}`:''}`}
+ ${[0,1].map(i=>`<div class="side" style="padding:10px 0"><div class="top"><h3>${n[i]}</h3><output id="bo${i}">+${x.v[i]}</output></div></div>`).join('')}
+ <p class="mut" id="bst" role="status" style="margin-bottom:10px">${btext(x,d)}</p>
+ <p class="err" role="alert" style="margin-bottom:10px">${err}</p>${btn('b-ok',B.edit===null?'Sajjel el jarya':'Sajjel el tabdil',undefined,'class="go"')}
+ ${B.edit===null?'':`<div class="row" style="margin-top:8px">${btn('b-cancel','Batel')}${btn('b-del','Fassa5 el jarya')}</div>`}</section>`};
+const btext=(x,d)=>!x.st?'':{mchet:esc(B.names[d.t])+' 5dhat w mchet.',dedans:esc(B.names[d.t])+' dedans.',capot:esc(B.names[d.t])+' capot!',litige:'Litige: points '+esc(B.names[d.t])+' yet7atou lel jarya el jeya.'}[x.st];
+const bel=()=>{if(B.view==='setup')return`<header><h1>Belote</h1>${btn('home','Jeux')}</header><section class="box f">${bset(true)}<p class="err" role="alert">${err}</p>${btn('b-start','Ebda el tor7',undefined,'class="go"')}</section>`;
+ const{rows,pot,tot:t}=bplay(B.rounds),mx=Math.max(...t),over=mx>=B.limit&&t[0]!==t[1],w=t[0]>t[1]?0:1;
+ return`<header><h1>Belote</h1>${btn('home','Jeux')}${btn('b-set','Règles',B.ask==='set')}${btn('b-new','Tor7 jdid')}</header>
+ ${B.ask==='new'?`<section class="box"><h2>Tebda tor7 jdid?</h2><p style="margin-bottom:12px">El score hedha yetfassa5.</p><div class="row">${btn('b-close','Le, kammel')}${btn('b-reset','Ey, tor7 jdid')}</div></section>`:''}
+ ${B.ask==='set'?`<section class="box f"><h2 style="margin:0">Règles</h2>${bset(false)}${btn('b-close','Sakker el règles')}</section>`:''}
+ <div class="left"><div><span>Nel3bou 3ala ${B.limit}</span><strong>Mazel ${Math.max(0,B.limit-mx)}</strong></div>${btn('qr',QRI+'QR code',QR)}</div>${qrBox()}
+ <section class="cards">${B.names.map((n,i)=>`<div class="card view ${i?'':'r'} ${t[i]>t[1-i]?'lead':''}"><i aria-hidden="true">${i?'♠':'♥'}</i><h3>${esc(n)}</h3><b>${t[i]}</b></div>`).join('')}</section>
+ ${pot?`<p style="margin-bottom:14px">Litige: ${pot} points yestannew elli yerba7 el jarya el jeya.</p>`:''}
+ ${over?`<section class="box win"><h2>${esc(B.names[w])} reb7!</h2><p style="margin-bottom:12px">${t[w]} - ${t[1-w]}</p>${btn('b-reset','Revanche',undefined,'style="width:100%"')}</section>`:mx>=B.limit?'<p style="margin-bottom:14px">Ta3adol: zidou jarya bech ta3rfou chkoun yerba7.</p>':''}
+ ${!over||B.edit!==null?bentry():''}
+ ${rows.length?`<section class="box"><h2>El jaryet</h2><div class="scroll"><table><thead><tr><th>Jarya</th>${B.names.map(n=>`<th>${esc(n)}</th>`).join('')}</tr></thead><tbody>${rows.map((q,k)=>`<tr><td>${btn('b-edit:'+k,(k+1)+' badel')}${q.st?`<br><small class="mut">${esc(B.names[q.t])}: ${ST[q.st]}</small>`:''}</td><td>${q.v[0]}</td><td>${q.v[1]}</td></tr>`).reverse().join('')}</tbody></table></div></section>`:''}`};
+const bact=(a,x,y)=>{let up=false;const d=B.d,pick=v=>v==='n'?null:+v,names=()=>B.names=B.names.map((n,i)=>n.trim()||['A7na','Homa'][i]),end=()=>{B.d=B.hold||bblank();B.hold=null;B.edit=null;up=true};
+ if(a==='mode'){B.mode=x;B.d=bblank()}
+ if(a==='lim')B.limit=+x;
+ if(a==='ann'){B.ann=x==='1';if(!B.ann)d.an=[0,0]}
+ if(a==='start'){if(B.limit<1)err='Hot el score elli youfa fih el tor7.';else{names();Object.assign(B,{view:'game',rounds:[],d:bblank(),hold:null,edit:null,ask:null});up=true}}
+ if(a==='t')d.t=+x;
+ if(a==='cap')d.cap=pick(x);
+ if(a==='bl')d.bl=pick(x);
+ if(a==='an')d.an[x]=+y?Math.min(1000,d.an[x]+ +y):0;
+ if(a==='ok'){if(B.mode==='cl'&&d.t===null)err='E5tar chkoun 5dha.';
+  else if(B.mode==='cl'&&d.cap===null&&d.p[0]==='')err='Ekteb el points mta3 équipe wa7da.';
+  else if(B.mode==='li'&&!num(d.p[0])&&!num(d.p[1]))err='Ekteb el points.';
+  else{if(B.edit===null)B.rounds.push(d);else B.rounds[B.edit]=d;end()}}
+ if(a==='edit'){if(B.edit===null)B.hold=d;B.edit=+x;B.d=JSON.parse(JSON.stringify(B.rounds[x]))}
+ if(a==='cancel')end();
+ if(a==='del'){B.rounds.splice(B.edit,1);end()}
+ if(a==='set')B.ask=B.ask==='set'?null:'set';
+ if(a==='new'){B.ask='new';up=true}
+ if(a==='close'){names();if(B.limit<1)B.limit=1001;B.ask=null}
+ if(a==='reset'){Object.assign(B,{view:'setup',rounds:[],d:bblank(),hold:null,edit:null,ask:null});up=true}
+ draw();if(up)scrollTo(0,0);if(a==='edit')document.getElementById('bp0')?.scrollIntoView({block:'center'})};
+const binput=t=>{const D=t.dataset;
+ if(D.bn)B.names[D.bn]=t.value;
+ if(D.bk){t.value=t.value.replace(/\D/g,'');B[D.bk]=num(t.value);if(D.bk==='limit')app.querySelectorAll('[data-a^="b-lim:"]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a==='b-lim:'+B.limit))}
+ if(D.bp){const i=+D.bp,p=B.d.p;t.value=t.value.replace(/\D/g,'');
+  if(B.mode==='cl'){if(+t.value>162)t.value='162';p[i]=t.value;p[1-i]=t.value===''?'':String(162-t.value);document.getElementById('bp'+(1-i)).value=p[1-i]}else p[i]=t.value;
+  const x=bnow();[0,1].forEach(k=>document.getElementById('bo'+k).textContent='+'+x.v[k]);document.getElementById('bst').innerHTML=btext(x,B.d)}};
+const sumBel=()=>{if(B.view!=='game')return{g:'bel',setup:1};
+ const{rows,tot:t}=bplay(B.rounds),over=Math.max(...t)>=B.limit&&t[0]!==t[1];
+ return{g:'bel',limit:B.limit,names:B.names,score:t,over,win:over?[B.names[t[0]>t[1]?0:1]]:[],lose:'',n:rows.length+1,who:'',now:null,rows:rows.map((q,k)=>({l:''+(k+1),who:q.st?B.names[q.t]+': '+ST[q.st]:'',v:q.v,w:null}))}};
 let QR=false;
 // What the other phones see: text and numbers only, the viewer escapes all of it.
 const sumRami=()=>{if(S.view!=='game')return{g:'rami',setup:1};
@@ -176,11 +255,11 @@ const sumRami=()=>{if(S.view!=='game')return{g:'rami',setup:1};
 const sumChk=()=>{if(C.view!=='game')return{g:'chk',setup:1};
  const base=ctot(),live=C.edit===null?C.d:C.hold,ck=live?live.c:[0,0],t=base.map((v,i)=>v+ck[i]),over=Math.max(...base)>=C.limit&&base[0]!==base[1];
  return{g:'chk',limit:C.limit,names:C.names,score:t,over,win:over?[C.names[base[0]>base[1]?0:1]]:[],lose:'',n:C.rounds.length+1,who:'',now:ck.some(Boolean)?ck:null,rows:C.rounds.map((q,k)=>({l:''+(k+1),who:'',v:[0,1].map(i=>ccalc(q,i)),w:null}))}};
-const sum=()=>G==='chk'?sumChk():sumRami();
+const sum=()=>G==='chk'?sumChk():G==='bel'?sumBel():sumRami();
 const qrBox=()=>QR?`<section class="box qr"><h2>Scanni w etfarrej fel score</h2>${Live.qr(Live.start(G,sum()))}<p>Elli yscani ychouf bark, ma ynajem ybaddel chay.</p><p class="mut" id="qst" role="status">${Live.label(G)}</p><div class="row">${btn('qr','Sakker')}${btn('qx','Wa99ef el partage')}</div></section>`:'';
 Live.onStatus(g=>{const e=document.getElementById('qst');if(e&&g===G)e.textContent=Live.label(g)});
 const N=v=>Number.isFinite(v)?v:0,L=v=>Array.isArray(v)?v:[];
-const view=m=>{const top=`<header><h1>${m.data?m.data.g==='chk'?'Chkobba':'Rami':'Score Rami'}</h1>${btn('own','A3mel score mta3ek')}</header>`,msg=(a,b)=>top+`<section class="box"><h2>${a}</h2><p>${b}</p></section>`;
+const view=m=>{const top=`<header><h1>${m.data?{chk:'Chkobba',bel:'Belote'}[m.data.g]||'Rami':'Score Rami'}</h1>${btn('own','A3mel score mta3ek')}</header>`,msg=(a,b)=>top+`<section class="box"><h2>${a}</h2><p>${b}</p></section>`;
  if(m.wait)return msg('Estanna...','Njibou fel score.');
  if(m.gone)return msg('El tor7 hedha ma 3adch mawjoud','Youfa, wala moulah wa99ef el partage. Otlob QR code jdid.');
  if(m.offline&&!m.data)return msg('Ma fammech internet','N3awdou njarbou wa7adna.');
@@ -191,8 +270,8 @@ const view=m=>{const top=`<header><h1>${m.data?m.data.g==='chk'?'Chkobba':'Rami'
  <div class="left"><div><span>Yel3bou 3ala ${N(d.limit)}</span><strong>Mazel ${Math.max(0,N(d.limit)-mx)}</strong></div></div>
  <section class="cards ${names.length>2?'many':''}">${names.map((n,i)=>`<div class="card view ${i%2?'r':''} ${mx>mn&&t[i]===lead?'lead':''}"><i aria-hidden="true">${SU[i]||''}</i><h3>${esc(n)}</h3><b>${N(t[i])}</b></div>`).join('')}</section>
  ${d.over?`<section class="box win"><h2>${L(d.win).length>1?'Ta3adol: '+L(d.win).map(esc).join(' w '):esc(L(d.win)[0]||'')+' reb7!'}</h2>${d.lose?`<p>5sar: ${esc(d.lose)}</p>`:''}</section>`:''}
- <section class="box"><h2>${d.g==='chk'?'Les tours':'El jaryet'}</h2>${rows.length||d.now?`<div class="scroll"><table><thead><tr><th>${word}</th>${names.map(n=>`<th>${esc(n)}</th>`).join('')}</tr></thead><tbody>${d.now?`<tr class="now"><td>${d.g==='chk'?'Chkobba':'Tych placé'}</td>${cells(d.now)}</tr>`:''}${rows.map(q=>`<tr><td>${esc(q.l)}${q.who?`<br><small class="mut">${esc(q.who)}</small>`:''}</td>${names.map((_,i)=>`<td class="${q.w===i?'z':''}">${N(L(q.v)[i])}${q.w===i?' ✓':''}</td>`).join('')}</tr>`).reverse().join('')}</tbody></table></div>${d.g==='chk'?'':'<p class="mut" style="margin-top:8px">✓ howa elli sakker.</p>'}`:'<p>Mazel ma tsajlet 7atta wa7da.</p>'}</section>`};
-const draw=()=>{const id=document.activeElement?.dataset?.a;app.innerHTML=!G?home():G==='chk'?chk():S.view==='setup'?setup():game();save();if(G)Live.sync(G,sum());if(id)app.querySelector(`[data-a="${id}"]`)?.focus({preventScroll:true})};
+ <section class="box"><h2>${d.g==='chk'?'Les tours':'El jaryet'}</h2>${rows.length||d.now?`<div class="scroll"><table><thead><tr><th>${word}</th>${names.map(n=>`<th>${esc(n)}</th>`).join('')}</tr></thead><tbody>${d.now?`<tr class="now"><td>${d.g==='chk'?'Chkobba':'Tych placé'}</td>${cells(d.now)}</tr>`:''}${rows.map(q=>`<tr><td>${esc(q.l)}${q.who?`<br><small class="mut">${esc(q.who)}</small>`:''}</td>${names.map((_,i)=>`<td class="${q.w===i?'z':''}">${N(L(q.v)[i])}${q.w===i?' ✓':''}</td>`).join('')}</tr>`).reverse().join('')}</tbody></table></div>${d.g!=='rami'?'':'<p class="mut" style="margin-top:8px">✓ howa elli sakker.</p>'}`:'<p>Mazel ma tsajlet 7atta wa7da.</p>'}</section>`};
+const draw=()=>{const id=document.activeElement?.dataset?.a;app.innerHTML=!G?home():G==='chk'?chk():G==='bel'?bel():S.view==='setup'?setup():game();save();if(G)Live.sync(G,sum());if(id)app.querySelector(`[data-a="${id}"]`)?.focus({preventScroll:true})};
 const fit=()=>{const m=S.mode==='team'?2:4;if(S.names.length>m){S.names=S.names.slice(0,m);S.players=S.players.slice(0,m);S.first=null}};
 const fixNames=()=>{S.names=S.names.map((n,i)=>n.trim()||defName(S.mode,i));S.players=S.players.map((p,i)=>p.map((n,k)=>n.trim()||defP(i,k)))};
 app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const[a,x,y,z]=b.dataset.a.split(':');let up=false;err='';
@@ -201,6 +280,7 @@ app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)retu
  if(a==='qx'){Live.stop(G);QR=false;draw();return}
  QR=false;
  if(a==='home'||a==='pick'){G=x||null;draw();scrollTo(0,0);return}
+ if(a.startsWith('b-')){bact(a.slice(2),x,y);return}
  if(a.startsWith('k-')){cact(a.slice(2),x,y);return}
  if(a==='mode'&&x!==S.mode){S.mode=x;S.names=Array.from({length:x==='team'?2:4},(_,i)=>defName(x,i));S.players=defPl(S.names.length);S.first=null}
  if(a==='n'){S.names=Array.from({length:+x},(_,i)=>S.names[i]||defName(S.mode,i));S.players=Array.from({length:+x},(_,i)=>S.players[i]||[defP(i,0),defP(i,1)]);S.first=null}
@@ -228,7 +308,7 @@ app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)retu
  if(a==='close'){fixNames();if(S.limit<1)S.limit=2500;S.ask=null}
  if(a==='reset'){fit();Object.assign(S,{view:'setup',first:null,rounds:[],d:blank(S.names.length),hold:null,edit:null,ask:null});up=true}
  draw();if(up)scrollTo(0,0);if(a==='edit')app.querySelector('[data-a="w:0"]').scrollIntoView({block:'center'})});
-app.addEventListener('input',e=>{const t=e.target,D=t.dataset;
+app.addEventListener('input',e=>{const t=e.target,D=t.dataset;binput(t);
  if(D.cn!==undefined)C.names[D.cn]=t.value;
  if(D.cl){t.value=t.value.replace(/\D/g,'');C.limit=num(t.value);app.querySelectorAll('[data-a^="k-lim:"]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a==='k-lim:'+C.limit))}
  if(D.n!==undefined)S.names[D.n]=t.value;
@@ -240,7 +320,7 @@ app.addEventListener('input',e=>{const t=e.target,D=t.dataset;
   t.closest('.hd').querySelectorAll('.ch button').forEach(b=>b.setAttribute('aria-pressed',+b.textContent===num(t.value,-1)))}
  save();if(G)Live.sync(G,sum())});
 app.addEventListener('change',e=>{const D=e.target.dataset;if(G==='rami'&&S.view==='game'&&(D.k||D.pn||D.n!==undefined))setTimeout(()=>{const id=document.activeElement?.id;draw();if(id)document.getElementById(id)?.focus({preventScroll:true})},150)});
-const boot=d=>{try{const c=d?.C||JSON.parse(localStorage.getItem(KEY2));if(c?.names)C=Object.assign(cfresh(),c)}catch(e){}G=d?.C?d.G:d?.names?'rami':null;try{const o=d?.C?d.S:d?.names?d:JSON.parse(localStorage.getItem(KEY));if(o?.names){S=Object.assign(fresh(),o);if(!o.players)S.players=defPl(S.names.length);if(!o.v&&o.jk===50)S.jk=20;if(!(o.v>=3)&&o.limit===1000)S.limit=2500;S.v=3;if(S.view==='setup')fit()}}catch(e){}draw()};
+const boot=d=>{try{const c=d?.C||JSON.parse(localStorage.getItem(KEY2));if(c?.names)C=Object.assign(cfresh(),c)}catch(e){}try{const q=JSON.parse(localStorage.getItem(KEY3));if(q?.names)B=Object.assign(bfresh(),q)}catch(e){}G=d?.C?d.G:d?.names?'rami':null;try{const o=d?.C?d.S:d?.names?d:JSON.parse(localStorage.getItem(KEY));if(o?.names){S=Object.assign(fresh(),o);if(!o.players)S.players=defPl(S.names.length);if(!o.v&&o.jk===50)S.jk=20;if(!(o.v>=3)&&o.limit===1000)S.limit=2500;S.v=3;if(S.view==='setup')fit()}}catch(e){}draw()};
 const watchId=/^#g=([a-z0-9]{12,32})$/.exec(location.hash)?.[1];
 if(watchId){let last=null,html='';const show=m=>{if(m.data)last=m.data;const h=view(m.offline&&last?{offline:true,data:last}:m);if(h!==html)app.innerHTML=html=h};show({wait:true});Live.watch(watchId,show)}else boot();
 addEventListener('hashchange',()=>location.reload());

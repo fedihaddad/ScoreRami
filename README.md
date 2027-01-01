@@ -1,6 +1,6 @@
 # ScoreRami
 
-Score keeper for Tunisian rami and chkobba. A static site: no build step.
+Score keeper for Tunisian rami, chkobba and belote. A static site: no build step.
 
 - `index.html`: the whole app
 - `live.js`: live scores through Supabase, opened by QR code

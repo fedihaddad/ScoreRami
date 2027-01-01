@@ -1,7 +1,7 @@
 {
   "name": "Score Rami",
   "short_name": "Score Rami",
-  "description": "E7seb el score mta3 el rami w el chkobba.",
+  "description": "E7seb el score mta3 el rami, el chkobba w el belote.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
