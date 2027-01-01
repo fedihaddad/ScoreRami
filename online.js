@@ -27,6 +27,9 @@ let V = null, order = [], sel = new Set(), sure = null, note = '', ask = '', fla
 const token = () => mine[id]?.token;
 const link = () => location.origin + location.pathname + '#r=' + id;
 const nm = p => esc(V.names[p]), side = p => V.team ? p % 2 : p;
+// Why a player is not there: left the game, closed the page, or lost the connection.
+const GONE = { out: ['🚪', '5raj', '5raj mel tor7'], away: ['💤', 'Barra', 'sakker el page wala téléphonou'], off: ['📡', 'Bla cnx', 't9osset 3lih el connexion'] };
+const gone = p => p === V.seat ? null : GONE[V.here?.[p]];
 const first = s => s.length > 12 ? s.split(/\s+/)[0] : s;
 const sideName = i => V.team ? [i, i + 2].map(p => esc(first(V.names[p] || ''))).join(' & ') : nm(i);
 const sides = () => V.score.map((_, i) => i);
@@ -118,7 +121,7 @@ async function scan() {
   } catch (e) { fail(); }
 }
 const seatsHtml = pick => {
-  const one = p => V.names[p] ? `<div><span style="font-size:24px;line-height:1" aria-hidden="true">${face(p)}</span>${nm(p)}${p === V.seat ? ' (inti)' : ''}</div>` : pick ? btn('sit:' + p, 'O93ed hna') : '<div style="font-weight:400">Nestannaw...</div>';
+  const one = p => V.names[p] ? `<div><span style="font-size:24px;line-height:1" aria-hidden="true">${face(p)}</span>${nm(p)}${p === V.seat ? ' (inti)' : ''}${gone(p) ? `<small style="font-weight:400">${gone(p)[0]} ${gone(p)[1]}</small>` : ''}</div>` : pick ? btn('sit:' + p, 'O93ed hna') : '<div style="font-weight:400">Nestannaw...</div>';
   return V.team ? `<div class="seats"><h3>Équipe 1</h3>${one(0)}${one(2)}</div><div class="seats"><h3>Équipe 2</h3>${one(1)}${one(3)}</div>` : `<div class="seats">${V.names.map((_, p) => one(p)).join('')}</div>`;
 };
 const lobby = () => {
@@ -147,7 +150,7 @@ function status() {
   if (note) return [note, 'bad'];
   if (off) return ['Ma fammech internet, n3awdou njarbou...', 'bad'];
   if (V.phase !== 'play') return ['', ''];
-  if (!myTurn()) return [`Dour ${face(V.turn)} ${nm(V.turn)}`, ''];
+  if (!myTurn()) return gone(V.turn) ? [`${gone(V.turn)[0]} ${nm(V.turn)} ${gone(V.turn)[2]}`, 'bad'] : [`Dour ${face(V.turn)} ${nm(V.turn)}`, ''];
   if (!V.drawn) return ['Dourek: ejbed carta', 'bad'];
   if (V.must !== null) return ['Ahbet biha, wala rajja3ha (+30)', 'bad'];
   if (!sel.size) return ['Dourek: tayach carta', 'bad'];
@@ -178,7 +181,7 @@ function overlay() {
   if (sheet) return `<div class="over"><section class="box"><h2>El score, youfa fi ${V.limit}</h2><div class="row">${sides().map(i => `<p style="flex:1"><b style="font-size:28px">${V.score[i] + V.pls[i]}</b><br>${sideName(i)}</p>`).join('')}</div>${V.rounds.length ? history() : ''}${btn('sheet', 'Sakker', 'class="go"')}${btn('leave', 'O5rej lel Jeux')}<p class="mut">Ken 5rajt, et tawla to93ed w tnajem terja3elha.</p></section></div>`;
   if (V.phase === 'deal') {
     const d = (V.starter + V.n - 1) % V.n, me = d === V.seat;
-    return `<div class="over"><section class="box" style="text-align:center"><div class="deck mix" aria-hidden="true">${back.repeat(4)}</div><h2>${me ? '3lik inti tmachki w tfarra9' : nm(d) + ' ymachki w yfarra9'}</h2><p>${V.starter === V.seat ? 'Inti' : nm(V.starter)} ${V.starter === V.seat ? 'tebda' : 'yebda'} el jarya.</p>${me || V.late ? btn('deal', 'Machki w farra9', 'class="go"') : ''}${V.rounds.length ? btn('sheet', 'Chouf el score') : ''}<p class="err">${note}</p></section></div>`;
+    return `<div class="over"><section class="box" style="text-align:center"><div class="deck mix" aria-hidden="true">${back.repeat(4)}</div><h2>${me ? '3lik inti tmachki w tfarra9' : nm(d) + ' ymachki w yfarra9'}</h2><p>${V.starter === V.seat ? 'Inti' : nm(V.starter)} ${V.starter === V.seat ? 'tebda' : 'yebda'} el jarya.</p>${gone(d) ? `<p class="err">${gone(d)[0]} ${nm(d)} ${gone(d)[2]}</p>` : ''}${me || V.late ? btn('deal', 'Machki w farra9', 'class="go"') : ''}${V.rounds.length ? btn('sheet', 'Chouf el score') : ''}<p class="err">${note}</p></section></div>`;
   }
   if (V.phase === 'round' || V.phase === 'over') {
     const r = V.rounds.at(-1), lo = Math.min(...V.score), win = sides().filter(i => V.score[i] === lo), hi = Math.max(...V.score);
@@ -196,7 +199,7 @@ function table() {
   lastTop = top;
   const turnIt = svg('<rect x="8" y="3" width="8" height="13" rx="2"/><path d="M3 12v4a5 5 0 0 0 5 5h2m-2-2 2 2-2 2M21 12V8a5 5 0 0 0-3-4.600"/>'), loud = svg(`<path d="M4 9v6h4l5 4V5L8 9z"/>${form.mute ? '<path d="m17 9 5 6m0-6-5 6"/>' : '<path d="M16.500 8.500a5 5 0 0 1 0 7M19 6a8.500 8.500 0 0 1 0 12"/>'}`);
   return `<div class="stage ${rot() ? 'rot' : ''} ${wide() ? 'wide' : ''}"><div class="table"><div class="bar">${btn('sheet', sides().map(i => `<span>${sideName(i)}<b>${V.score[i] + V.pls[i]}</b></span>`).join(''), `class="sc ${V.score.length > 2 ? 'many' : ''}"`)}${flat() ? '' : btn('rot', turnIt, 'aria-label="Dawwar et tawla"')}${btn('mute', loud, `aria-label="${form.mute ? 'Cha33el es sout' : 'Sakker es sout'}"`)}</div>
-  <div class="felt ${V.melds.length > 5 ? 'busy' : ''} ${V.melds.length ? '' : 'none'}"><div class="pods">${others.map(p => `<div class="pod ${V.phase === 'play' && V.turn === p ? 'on' : ''} ${V.down[p] ? 'hb' : ''}"><i class="ava" aria-hidden="true">${face(p)}</i><strong>${nm(p)}</strong><span>${V.fr[p] && !V.melds.length ? 'Friche?' : V.counts[p]}</span>${plus(p)}</div>`).join('')}</div>
+  <div class="felt ${V.melds.length > 5 ? 'busy' : ''} ${V.melds.length ? '' : 'none'}"><div class="pods">${others.map(p => `<div class="pod ${V.phase === 'play' && V.turn === p ? 'on' : ''} ${V.down[p] ? 'hb' : ''} ${gone(p) ? 'gone' : ''}"><i class="ava" aria-hidden="true">${face(p)}</i><strong>${nm(p)}</strong><span>${gone(p) ? gone(p)[1] : V.fr[p] && !V.melds.length ? 'Friche?' : V.counts[p]}</span>${gone(p) ? `<em class="why" aria-hidden="true">${gone(p)[0]}</em>` : ''}${plus(p)}</div>`).join('')}</div>
   <div class="mid">${btn('draw', (V.stock ? back.repeat(Math.min(3, V.stock)) : '<span class="hole"></span>') + `<small>${V.stock}</small>`, `class="stock ${on ? 'glow' : ''}" aria-label="Ejbed mel paquet, ${V.stock} kwaret"`)}${btn('take', '<span class="hole"></span>' + heap.map((c, i) => card(c, land && i === heap.length - 1 ? 'land' : '', `rotate:${(c * 37) % 17 - 8}deg`)).join(''), `class="${on && V.top !== null ? 'glow' : ''}" aria-label="El matyoucha: ${V.top === null ? 'fer8a' : cardName(V.top)}"`)}${V.high ? `<p class="top">Man3a <b>${V.high.x}</b></p>` : ''}</div>
   <div class="melds">${V.melds.map((m, i) => { const k = move(m); return btn('meld:' + i, m.c.map(c => card(c)).join(''), `class="meld ${k ? 'ok' : ''}" aria-label="Formet: ${m.c.map(cardName).join(', ')}"`); }).join('')}</div></div>
   <p class="status ${cls}" role="status" style="position:relative">${st}${plus(V.seat)}</p><div class="hand">${fan()}</div><div class="acts">${actions()}</div></div>${overlay()}</div>`;
@@ -243,7 +246,7 @@ async function poll() {
     try {
       const v = await Live.call('rami_get', { p_id: id, p_token: token() || null, p_v: V ? V.v : 0 }), was = off;
       off = false;
-      if (!busy) { if (v.same) { if (v.late !== V.late || was) { V.late = v.late; draw(); } } else { accept(v); draw(); } }
+      if (!busy) { if (v.same) { if (v.late !== V.late || was || String(v.here) !== String(V.here)) { V.late = v.late; V.here = v.here; draw(); } } else { accept(v); draw(); } }
     } catch (e) {
       if (e.server && e.message === 'gone') { dead = ERR.gone; delete mine[id]; keep(); draw(); return; }
       if (e.server && e.message === 'missing') { dead = ERR.missing; draw(); return; }
@@ -279,6 +282,7 @@ async function enter(fn, body, room) {
 function play(a, x) {
   if (a === 'view') { view = x; err = ''; draw(); if (x === 'scan') scan(); return; }
   if (a === 'enter') { const c = document.getElementById('code').value.toLowerCase().replace(/[^a-z0-9]/g, ''); if (c.length < 6) { err = ERR.code; return draw(); } return go(c); }
+  if (a === 'leave') bye('out');
   if (a === 'home' || a === 'leave') { location.href = './'; return; }
   if (a === 'open') return go(x);
   if (!id || V?.phase === 'lobby') { const i = document.getElementById('name'); if (i) form.name = i.value; }
@@ -350,7 +354,15 @@ addEventListener('pointerup', e => {
   draw();
 });
 addEventListener('pointercancel', () => { if (drag) { drag = null; draw(); } });
-document.addEventListener('visibilitychange', poll);
+// Tells the table when this phone goes quiet on purpose, so the others can tell it from a lost connection.
+let left = false;
+function bye(how) {
+  if (left || !id || !token() || !V || V.seat === null) return;
+  left = how === 'out';
+  Live.call('rami_act', { p_id: id, p_token: token(), p_act: how, p_arg: {} }, true).catch(() => {});
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) bye('away'); poll(); });
+addEventListener('pageshow', e => { left = false; if (e.persisted) poll(); });
 addEventListener('resize', () => { if (V?.hand && !drag?.on) draw(); });
 addEventListener('online', poll);
 addEventListener('hashchange', () => location.reload());

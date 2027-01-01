@@ -36,6 +36,23 @@ alter table rami.rooms add column if not exists high jsonb;                     
 alter table rami.rooms enable row level security;
 alter table rami.hands enable row level security;
 alter table rami.melds enable row level security;
+-- When each player's phone last called, and how it went quiet: 'out' pressed leave, 'away' closed or left the page.
+create table if not exists rami.seen (
+  room text references rami.rooms on delete cascade, seat int, at timestamptz not null default now(), gone text, primary key (room, seat)
+);
+alter table rami.seen enable row level security;
+
+-- One word per seat: on, out, away, or off when the phone stopped calling without a word (connection lost).
+create or replace function rami.here(p_room text, n int) returns jsonb
+language sql stable set search_path = '' as $$
+  select jsonb_agg(coalesce(x.gone, case when x.at < now() - interval '15 seconds' then 'off' else 'on' end) order by s)
+  from generate_series(1, n) s left join rami.seen x on x.room = p_room and x.seat = s $$;
+
+-- May the others play for the one everybody waits for? After 90 seconds, or at once if they left the game.
+create or replace function rami.late(r rami.rooms) returns boolean
+language sql stable set search_path = '' as $$
+  select r.turn_at < now() - interval '90 seconds' or exists (select 1 from rami.seen x where x.room = r.id and x.gone = 'out'
+    and x.seat = case when r.phase = 'deal' then (r.starter + r.n - 2) % r.n + 1 else r.turn end) $$;
 
 -- Is this a formet? Returns the cards in order and what they are worth, or nulls.
 create or replace function rami.norm(c int[], out cards int[], out pts int)
@@ -100,12 +117,12 @@ language sql immutable set search_path = '' as $$
 -- What one seat may see. Other hands are only counted, until the round is over.
 create or replace function rami.view(r rami.rooms, seat int) returns jsonb
 language sql stable set search_path = '' as $$
-  select jsonb_build_object('id', r.id, 'v', r.v, 'n', r.n, 'team', r.team, 'limit', r.lim, 'phase', r.phase, 'names', to_jsonb(r.names), 'icons', (select jsonb_agg(r.icons[s] order by s) from generate_series(1, r.n) s), 'seat', seat - 1)
+  select jsonb_build_object('id', r.id, 'v', r.v, 'n', r.n, 'team', r.team, 'limit', r.lim, 'phase', r.phase, 'names', to_jsonb(r.names), 'icons', (select jsonb_agg(r.icons[s] order by s) from generate_series(1, r.n) s), 'seat', seat - 1, 'here', rami.here(r.id, r.n))
   || case when seat is null or r.phase = 'lobby' then '{}'::jsonb else jsonb_build_object(
     'score', r.score, 'pls', r.pls, 'stock', cardinality(r.stock), 'pile', cardinality(r.pile), 'top', r.pile[cardinality(r.pile)], 'heap', to_jsonb(r.pile[greatest(1, cardinality(r.pile) - 3):]),
     'down', r.down, 'fr', r.fr, 'starter', r.starter - 1, 'turn', r.turn - 1, 'drawn', r.drawn,
     'must', case when seat = r.turn then r.must end,
-    'late', r.turn_at < now() - interval '90 seconds',
+    'late', rami.late(r),
     'rounds', r.rounds, 'log', r.log, 'high', r.high,
     'hand', coalesce((select to_jsonb(cards) from rami.hands h where h.room = r.id and h.seat = view.seat), '[]'),
     'bad', r.phase = 'play' and not r.moved[seat] and not exists (select 1 from rami.melds m where m.room = r.id) and coalesce((select rami.bad_hand(cards) from rami.hands h where h.room = r.id and h.seat = view.seat), false),
@@ -237,13 +254,18 @@ begin
 end $$;
 
 create or replace function public.rami_get(p_id text, p_token text, p_v int) returns jsonb
-language plpgsql stable security definer set search_path = '' as $$
-declare r rami.rooms; s int; late boolean;
+language plpgsql volatile security definer set search_path = '' as $$
+declare r rami.rooms; s int;
 begin
   select * into r from rami.rooms where id = p_id;
   if not found then raise exception 'gone'; end if;
   s := case when p_token is not null then array_position(r.toks, encode(sha256(convert_to(p_token, 'UTF8')), 'hex')) end;
-  if p_v = r.v then return jsonb_build_object('same', true, 'late', r.turn_at < now() - interval '90 seconds'); end if;
+  if s is not null then
+    -- A goodbye younger than 2 seconds stands: this call may have left the phone before it.
+    insert into rami.seen values (r.id, s) on conflict (room, seat) do update set at = now(), gone = null
+      where seen.at < now() - case when seen.gone is null then interval '4 seconds' else interval '2 seconds' end;
+  end if;
+  if p_v = r.v then return jsonb_build_object('same', true, 'late', rami.late(r), 'here', rami.here(r.id, r.n)); end if;
   return rami.view(r, s);
 end $$;
 
@@ -256,6 +278,10 @@ begin
   if not found then raise exception 'gone'; end if;
   s := case when p_token is not null then array_position(r.toks, encode(sha256(convert_to(p_token, 'UTF8')), 'hex')) end;
   if s is null then raise exception 'seat'; end if;
+  if p_act in ('out', 'away') then
+    insert into rami.seen values (r.id, s, now(), p_act) on conflict (room, seat) do update set at = now(), gone = excluded.gone;
+    return '{}';
+  end if;
   dealer := (r.starter + r.n - 2) % r.n + 1;
   select cards into h from rami.hands where room = r.id and seat = s;
 
@@ -266,7 +292,7 @@ begin
     r.icons[s] := j;
   elsif p_act = 'deal' then
     if r.phase <> 'deal' then raise exception 'phase'; end if;
-    if s <> dealer and r.turn_at > now() - interval '90 seconds' then raise exception 'turn'; end if;
+    if s <> dealer and not rami.late(r) then raise exception 'turn'; end if;
     r := rami.deal(r);
   elsif p_act = 'next' then
     if r.phase = 'over' then
@@ -283,7 +309,7 @@ begin
       if false <> all (r.fr) then r.log := rami.say(r, s, 'friche'); r := rami.finish(r, null, 0); end if;
     end if;
   elsif p_act = 'skip' then
-    if r.turn_at > now() - interval '90 seconds' then raise exception 'early'; end if;
+    if not rami.late(r) then raise exception 'early'; end if;
     p := r.turn;
     if r.must is not null then r := rami.untake(r, p); end if;
     if not r.drawn then r := rami.draw_card(r, p); end if;

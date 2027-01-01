@@ -12,10 +12,10 @@ const Live = (() => {
   const random = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghijklmnopqrstuvwxyz012345'[b & 31]).join('');
   const set = (game, s) => { status[game] = s; onStatus(game); };
 
-  async function call(fn, body) {
+  async function call(fn, body, last) { // last: must still go out while the page closes
     const stop = new AbortController(), t = setTimeout(() => stop.abort(), 12000);
     try {
-      const res = await fetch(API + fn, { method: 'POST', cache: 'no-store', signal: stop.signal, headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const res = await fetch(API + fn, { method: 'POST', keepalive: !!last, cache: 'no-store', signal: stop.signal, headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       const text = await res.text();
       if (!res.ok) { let m = ''; try { m = JSON.parse(text); m = m.code === 'PGRST202' ? 'missing' : m.message; } catch (e) {} throw Object.assign(new Error(m || fn + ' ' + res.status), { server: true }); }
       return text ? JSON.parse(text) : null;

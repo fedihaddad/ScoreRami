@@ -1,5 +1,5 @@
 // Network first, so a new version shows at once; the cache serves when offline.
-const CACHE = 'score-rami-6';
+const CACHE = 'score-rami-7';
 const FILES = ['./', 'index.html', 'live.js', 'online.html', 'online.js', 'rules.js', 'vendor/qrcode.js', 'vendor/jsqr.js', ...['draw', 'throw', 'down', 'shuffle', 'close', 'turn', 'bad'].map(s => `sounds/${s}.mp3`), 'manifest.webmanifest', 'fonts/rubik.woff2', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'cards/back.webp', 'cards/X1.webp', 'cards/X2.webp',
   ...['A', 2, 3, 4, 5, 6, 7, 8, 9, 10, 'J', 'Q', 'K'].flatMap(r => ['S', 'H', 'C', 'D'].map(s => `cards/${r}${s}.webp`))];
