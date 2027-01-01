@@ -25,11 +25,12 @@ let id = /^#r=([a-z0-9]{6,20})$/.exec(location.hash)?.[1];
 const go = i => { stopCam(); window.history.pushState(null, '', '#r=' + i); id = i; V = null; order = []; view = ''; err = ''; dead = ''; busy = false; draw(); poll(); };
 let V = null, order = [], sel = new Set(), sure = null, note = '', ask = '', flash = null, view = '', flying = null, lastTop, fresh = new Set(), dealt = false, sheet = false, off = false, dead = '', timer, drag = null, by = 0;
 const token = () => mine[id]?.token;
+const bot = p => mine[id]?.bots?.[p]; // the computer's seats and their keys, kept by this phone
 const link = () => location.origin + location.pathname + '#r=' + id;
 const nm = p => esc(V.names[p]), side = p => V.team ? p % 2 : p;
 // Why a player is not there: left the game, closed the page, or lost the connection.
 const GONE = { out: ['🚪', '5raj', '5raj mel tor7'], away: ['💤', 'Barra', 'sakker el page wala téléphonou'], off: ['📡', 'Bla cnx', 't9osset 3lih el connexion'] };
-const gone = p => p === V.seat ? null : GONE[V.here?.[p]];
+const gone = p => p === V.seat || bot(p) ? null : GONE[V.here?.[p]];
 const first = s => s.length > 12 ? s.split(/\s+/)[0] : s;
 const sideName = i => V.team ? [i, i + 2].map(p => esc(first(V.names[p] || ''))).join(' & ') : nm(i);
 const sides = () => V.score.map((_, i) => i);
@@ -85,7 +86,7 @@ function hear(was, v, own) {
 // ----- pages before the game -----
 const startPage = () => {
   const last = Object.entries(mine).sort((a, b) => b[1].at - a[1].at)[0], name = `<label>Esmek<input id="name" maxlength="18" autocomplete="off" value="${esc(form.name)}"></label>`;
-  if (view === 'new') return `<div class="page"><header><h1>Tor7 jdid</h1>${btn('view:', 'Rja3')}</header><section class="box">${name}${faces()}
+  if (view === 'new' || view === 'solo') return `<div class="page"><header><h1>${view === 'solo' ? 'Wahdek' : 'Tor7 jdid'}</h1>${btn('view:', 'Rja3')}</header><section class="box">${name}${faces()}
   <div class="row">${btn('team:1', 'Équipe (4)', '', form.team)}${btn('team:0', 'Kol wahed wahdou', '', !form.team)}</div>
   ${form.team ? '' : `<div class="row">${[2, 3, 4].map(n => btn('n:' + n, n + ' la3eb', '', form.n === n)).join('')}</div>`}
   <div><p style="font-weight:500;margin-bottom:6px">Tor7 youfa fi</p><div class="row">${[500, 1000, 1500, 2500].map(n => btn('lim:' + n, n, '', form.limit === n)).join('')}</div></div>
@@ -93,7 +94,7 @@ const startPage = () => {
   if (view === 'join') return `<div class="page"><header><h1>Od5ol l tor7</h1>${btn('view:', 'Rja3')}</header><section class="box"><h2>Ekteb el code</h2><input id="code" inputmode="numeric" maxlength="12" autocomplete="off" aria-label="El code mta3 et tor7" placeholder="000000"><p class="err" role="alert">${err}</p>${btn('enter', 'Od5ol', 'class="go"')}</section>${btn('view:scan', 'Scanni el QR code', 'class="big"')}</div>`;
   if (view === 'scan') return `<div class="page"><header><h1>Scanni el QR</h1>${btn('view:join', 'Rja3')}</header><video id="cam" playsinline muted></video><p>7ot el QR code fi west el taswira.</p></div>`;
   return `<div class="page"><header><h1>Rami en ligne</h1>${btn('home', 'Jeux')}</header>
-  ${btn('view:new', 'Tor7 jdid<small>A3mel tawla w 3ayet l s7abek</small>', 'class="big"')}${btn('view:join', 'Od5ol l tor7<small>B QR code wala bel code</small>', 'class="big"')}
+  ${btn('view:solo', 'El3ab wahdek<small>Did el ordinateur</small>', 'class="big"')}${btn('view:new', 'Tor7 jdid<small>A3mel tawla w 3ayet l s7abek</small>', 'class="big"')}${btn('view:join', 'Od5ol l tor7<small>B QR code wala bel code</small>', 'class="big"')}
   ${last ? btn('open:' + last[0], 'Erja3 lel tor7 elli bdetou') : ''}</div>`;
 };
 // Camera: reads a table's QR code, and only follows the code inside it.
@@ -165,7 +166,7 @@ function actions() {
     const b = c.length ? Rami.best(c, 0, true) : { pts: 0, melds: [] }, ok = b.pts && c.length < V.hand.length && (V.down[V.seat] || b.pts >= need());
     if (V.must !== null) out.push(btn('ask:untake', 'Rajja3ha'));
     out.push(btn('down', 'Ahbet' + (b.pts ? ' ' + b.pts : ''), ok ? 'class="go"' : 'disabled'));
-  } else if (V.phase === 'play' && !myTurn() && V.late) out.push(btn('skip', 'Kammel 3la ' + nm(V.turn)));
+  } else if (V.phase === 'play' && !myTurn() && V.late && !bot(V.turn)) out.push(btn('skip', 'Kammel 3la ' + nm(V.turn)));
   return out.join('');
 }
 const fan = () => {
@@ -181,7 +182,7 @@ function overlay() {
   if (sheet) return `<div class="over"><section class="box"><h2>El score, youfa fi ${V.limit}</h2><div class="row">${sides().map(i => `<p style="flex:1"><b style="font-size:28px">${V.score[i] + V.pls[i]}</b><br>${sideName(i)}</p>`).join('')}</div>${V.rounds.length ? history() : ''}${btn('sheet', 'Sakker', 'class="go"')}${btn('leave', 'O5rej lel Jeux')}<p class="mut">Ken 5rajt, et tawla to93ed w tnajem terja3elha.</p></section></div>`;
   if (V.phase === 'deal') {
     const d = (V.starter + V.n - 1) % V.n, me = d === V.seat;
-    return `<div class="over"><section class="box" style="text-align:center"><div class="deck mix" aria-hidden="true">${back.repeat(4)}</div><h2>${me ? '3lik inti tmachki w tfarra9' : nm(d) + ' ymachki w yfarra9'}</h2><p>${V.starter === V.seat ? 'Inti' : nm(V.starter)} ${V.starter === V.seat ? 'tebda' : 'yebda'} el jarya.</p>${gone(d) ? `<p class="err">${gone(d)[0]} ${nm(d)} ${gone(d)[2]}</p>` : ''}${me || V.late ? btn('deal', 'Machki w farra9', 'class="go"') : ''}${V.rounds.length ? btn('sheet', 'Chouf el score') : ''}<p class="err">${note}</p></section></div>`;
+    return `<div class="over"><section class="box" style="text-align:center"><div class="deck mix" aria-hidden="true">${back.repeat(4)}</div><h2>${me ? '3lik inti tmachki w tfarra9' : nm(d) + ' ymachki w yfarra9'}</h2><p>${V.starter === V.seat ? 'Inti' : nm(V.starter)} ${V.starter === V.seat ? 'tebda' : 'yebda'} el jarya.</p>${gone(d) ? `<p class="err">${gone(d)[0]} ${nm(d)} ${gone(d)[2]}</p>` : ''}${me || V.late && !bot(d) ? btn('deal', 'Machki w farra9', 'class="go"') : ''}${V.rounds.length ? btn('sheet', 'Chouf el score') : ''}<p class="err">${note}</p></section></div>`;
   }
   if (V.phase === 'round' || V.phase === 'over') {
     const r = V.rounds.at(-1), lo = Math.min(...V.score), win = sides().filter(i => V.score[i] === lo), hi = Math.max(...V.score);
@@ -212,7 +213,7 @@ function draw() {
   if (view !== 'scan') stopCam();
   app.innerHTML = !id ? startPage() : dead ? notice('Mouch momkna', dead) : !V ? notice('Estanna...', off ? 'Ma fammech internet, n3awdou njarbou.' : 'Ndawrou 3la et tawla.') : V.phase === 'lobby' ? lobby() : V.seat === null ? notice('Et tawla bdet', 'El blayes el kol m3ebbyin.') : table();
   fresh.clear(); dealt = false;
-  fit();
+  fit(); bots();
   if (typed) { const i = document.getElementById('name'); i?.focus(); i?.setSelectionRange(...typed); } else if (key) app.querySelector(key)?.focus({ preventScroll: true });
 }
 function accept(v, own) {
@@ -255,6 +256,38 @@ async function poll() {
   }
   clearTimeout(timer);
   timer = setTimeout(poll, V && V.hand && myTurn() ? 4000 : 1600);
+  bots();
+}
+// ----- the computer's turns: one move at a time, at a speed the eye can follow -----
+let botTimer = 0, asked = '';
+function bots() {
+  if (botTimer || !mine[id]?.bots || !V?.hand || document.hidden) return;
+  const dealer = (V.starter + V.n - 1) % V.n, round = V.rounds.length + '-' + V.score.join();
+  const vote = V.phase === 'play' && !V.melds.length && V.fr[V.seat] && asked !== round;
+  const p = V.phase === 'deal' ? dealer : V.phase === 'play' ? V.turn : -1;
+  if (!vote && !bot(p)) return;
+  const wait = vote ? 700 : V.phase === 'deal' ? 1600 : V.log.length || V.pile || V.drawn && V.stock < 108 - 14 * V.n - 1 ? 650 : 2300;
+  botTimer = setTimeout(async () => {
+    const room = id;
+    try {
+      if (busy || drag?.on) return;
+      const look = s => Live.call('rami_get', { p_id: room, p_token: bot(s), p_v: 0 }), act = (s, a, x = {}) => Live.call('rami_act', { p_id: room, p_token: bot(s), p_act: a, p_arg: x });
+      if (vote) {
+        asked = round;
+        for (let s = 0; s < V.n; s++) if (bot(s)) {
+          const v = await look(s);
+          if (v.phase !== 'play' || v.melds.length) break;
+          if (v.fr[s]) continue;
+          if (!Bot.agree(v)) { note = 'El ordinateur ma 9belch el friche.'; break; }
+          await act(s, 'friche');
+        }
+      } else if (V.phase === 'deal') await act(p, 'deal');
+      else { const v = await look(p); if (v.phase === 'play' && v.turn === p) { const m = Bot.move(v); await act(p, m.a, m.x); } }
+    } catch (e) { /* the next look at the table tries again */ }
+    finally { botTimer = 0; }
+    if (note) draw();
+    if (id === room) poll();
+  }, wait);
 }
 async function act(name, arg = {}) {
   if (busy) return;
@@ -272,7 +305,16 @@ async function enter(fn, body, room) {
   busy = true; err = '';
   try {
     const r = await Live.call(fn, { ...body, p_name: form.name });
-    mine[r.id] = { token: r.token, at: Date.now() }; keep();
+    const seats = view === 'solo' && !room ? [null] : null;
+    if (seats) { // fill every other seat with the computer
+      const names = ['Hamma', 'Zohra', 'Mongi', 'Salha', 'Bechir', 'Khadija'].filter(x => x !== form.name).sort(() => Math.random() - .5), pics = FACES.map((_, i) => i).filter(i => i !== form.face).sort(() => Math.random() - .5);
+      for (let s = 1; s < body.p_n; s++) {
+        const j = await Live.call('rami_join', { p_id: r.id, p_name: names[s], p_seat: s });
+        seats.push(j.token);
+        await Live.call('rami_act', { p_id: r.id, p_token: j.token, p_act: 'icon', p_arg: { i: pics[s] } }).catch(() => {});
+      }
+    }
+    mine[r.id] = { token: r.token, at: Date.now(), ...(seats && { bots: seats }) }; keep();
     await Live.call('rami_act', { p_id: r.id, p_token: r.token, p_act: 'icon', p_arg: { i: form.face } }).catch(() => {});
     if (!room) { go(r.id); return; }
     V = null;
