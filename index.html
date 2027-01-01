@@ -215,12 +215,11 @@ app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)retu
  if(a==='hb')S.d.s[x].hb=+y;
  if(a==='v')S.d.s[x][y]=z;
  if(a==='st')S.d.s[x][y]=Math.max(0,Math.min(y==='jk'?8:20,S.d.s[x][y]+ +z));
- if(a==='ok'){const d=S.d,m=d.s.findIndex((p,i)=>i!==d.w&&p.down===null),h=S.mode==='team'?d.s.findIndex((p,i)=>i!==d.w&&p.down&&!p.hb):-1,q=d.s.findIndex((p,i)=>i!==d.w&&p.down&&(p.pts===''||(p.hb===2&&p.pts2===''))&&!p.jk);
+ if(a==='ok'){const d=S.d,m=d.s.findIndex((p,i)=>i!==d.w&&p.down===null),h=S.mode==='team'?d.s.findIndex((p,i)=>i!==d.w&&p.down&&!p.hb):-1;
   if(d.f){S.rounds[S.edit]=d;S.d=S.hold||blank(S.names.length);S.hold=null;S.edit=null;up=true}
   else if(d.w===null)err='E5tar chkoun sakker.';
   else if(m>=0)err=esc(S.names[m])+': habet wala mahabtch?';
   else if(h>=0)err=esc(S.names[h])+': zouz habtin wala wahed bark?';
-  else if(q>=0)err=esc(S.names[q])+': 9adech b9a fel kaf?';
   else{if(S.edit===null)S.rounds.push(Object.assign(d,{j:starter()}));else S.rounds[S.edit]=d;S.d=S.hold||blank(S.names.length);S.hold=null;S.edit=null;up=true}}
  if(a==='edit'){if(S.edit===null)S.hold=S.d;S.edit=+x;S.d=JSON.parse(JSON.stringify(S.rounds[x]));if(S.mode==='team')S.d.s.forEach(p=>{if(p.down&&!p.hb){p.hb=2;p.pts2='0'}})}
  if(a==='cancel'||a==='del'){if(a==='del')S.rounds.splice(S.edit,1);S.d=S.hold||blank(S.names.length);S.hold=null;S.edit=null;up=true}
