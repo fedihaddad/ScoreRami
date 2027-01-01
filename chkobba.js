@@ -1,8 +1,8 @@
 // Chkobba: the table. room.js holds what every game shares; chk.js the rules and the computer.
-const FILE = ['A', '2', '3', '4', '5', '6', '7', 'fr/D', 'fr/V', 'fr/R'], SUITS = ['S', 'H', 'C', 'D'], SPOKEN = ['pique', 'coeur', 'trèfle', 'carreau'];
+const FILE = ['A', '2', '3', '4', '5', '6', '7', 'D', 'V', 'R'], SUITS = ['S', 'H', 'C', 'D'], SPOKEN = ['pique', 'coeur', 'trèfle', 'carreau'];
 const CALL = ['Las', 'Dou', 'Tris', 'Kwatrou', 'Chinkou', 'Sis', 'Sab3a', 'Moujira', 'Kawwal', 'Rayy'];
 const call = c => c === 36 ? 'Sab3a el 7aya' : CALL[c % 10], cardName = c => CALL[c % 10] + ' ' + SPOKEN[Chk.suit(c)];
-const card = (c, cls) => pic(FILE[c % 10] + SUITS[Chk.suit(c)], cls);
+const card = (c, cls) => pic('ck/' + FILE[c % 10] + SUITS[Chk.suit(c)], cls);
 const plus = () => '';
 Object.assign(ERR, { musttake: 'Lazem te5ou: el carta hedhi tekel.', take: 'El kwaret hedhom ma yjiwech 9adha.', card: 'El carta hedhi mouch 3andek.' });
 
@@ -100,8 +100,8 @@ function table() {
   return `<div class="stage chk ${rot() ? 'rot' : ''} ${wide() ? 'wide' : ''}"><div class="table">${bar(i => V.won ? `<small>${V.won[i]} kwaret</small>` : '')}
   <div class="felt"><div class="pods">${pods(p => V.counts?.[p] ?? '')}</div>
   <div class="mid"><div class="stock" role="img" aria-label="El paquet: ${V.stock ?? 0}">${V.stock ? back.repeat(Math.min(3, Math.ceil(V.stock / 8))) + `<small>${V.stock}</small>` : '<span class="hole"></span>'}</div></div>
-  <div class="mat" data-a="mat">${lay.map(x => `<span class="c ${mark(x)}" role="img" aria-label="${cardName(x)}">${card(x)}${x === now?.c ? `<b>${call(x)}</b>` : ''}</span>`).join('')}</div>
-  ${now?.k ? `<div class="shout" role="alert">CHKOBBA!<small>${face(now.p)} ${nm(now.p)}</small></div>` : ''}</div>
+  <div class="mat" data-a="mat">${lay.map(x => `<span class="c ${mark(x)}" role="img" aria-label="${cardName(x)}">${card(x)}${x === now?.c && !now.k ? `<b>${call(x)}</b>` : ''}</span>`).join('')}</div>
+  ${now?.k ? `<div class="shout" role="alert"><small>${face(now.p)} ${nm(now.p)}</small>CHKOBBA!</div>` : ''}</div>
   <p class="status ${cls}" role="status">${st}</p>
   <div class="mine">${held.filter(x => x !== now?.c).map((x, i) => `<button type="button" data-c="${x}" class="${sel.has(x) ? 'sel' : ''} ${dealt ? 'in' : ''}" ${dealt ? `style="animation-delay:${i * 120}ms"` : ''} aria-pressed="${sel.has(x)}" aria-label="${cardName(x)}">${card(x)}</button>`).join('')}</div>
   <div class="acts">${actions()}</div></div>${overlay()}</div>`;

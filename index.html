@@ -52,10 +52,10 @@ label{display:block;font-weight:500}label input{margin-top:4px}
 .scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th,td{text-align:right;padding:6px 8px;border-top:1px solid var(--line)}thead th{border:0;font-size:14px;max-width:110px;overflow-wrap:anywhere}
 th:first-child,td:first-child{text-align:left;padding-left:0}td.z{font-weight:700;color:var(--red)}td button{padding:4px 12px}
-.pick{display:grid;gap:16px}
-.pick button{display:grid;grid-template-columns:minmax(0,45%) minmax(0,1fr);column-gap:16px;align-items:center;text-align:left;padding:16px;border-radius:14px;border:0;box-shadow:0 6px 0 var(--deep);background:var(--gold)}
-.pick strong{font-size:32px;line-height:1.1}
-.pick svg{max-height:13vh;width:100%;height:170px}
+.pick{display:grid;gap:14px}
+.pick button{display:grid;grid-template-columns:minmax(0,45%) minmax(0,1fr);column-gap:16px;align-items:center;text-align:left;padding:10px 16px;border-radius:14px;border:0;box-shadow:0 5px 0 var(--deep);background:var(--gold)}
+.pick strong{font-size:28px;line-height:1.1}
+.pick svg{max-height:11.5vh;width:100%;height:170px}
 .pt{display:grid;gap:6px;border-top:1.5px solid var(--line);padding:14px 0}.pt .mut{font-weight:400}.pt .row{flex-wrap:nowrap}.pt button{overflow-wrap:anywhere}
 .jar{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:10px;background:var(--gold);color:var(--ink);margin:0 -16px 14px;padding:8px 16px}
 .jar span{flex:1;overflow-wrap:anywhere}.jar b{font-size:20px}.jar button{font-size:14px;padding:6px 12px}
@@ -158,7 +158,8 @@ const home=()=>`<header><h1>Chnoua bech tel3bou?</h1></header><section class="pi
  ${btn('pick:rami',`<svg viewBox="-85 -80 170 160" aria-hidden="true">${cd(-34,6,-16,['A',big('♠','#24090f')],'#24090f')}${cd(0,-4,0,['K',big('♥','#c8102e')],'#c8102e')}${cd(34,6,16,['Q',big('♣','#24090f')],'#24090f')}</svg><strong>Rami</strong>`)}
  ${btn('pick:chk',`<svg viewBox="-85 -80 170 160" aria-hidden="true"><g transform="scale(1.3)">${cd(0,0,0,['7',[[-13,-28],[13,-28],[0,-14],[-13,2],[13,2],[-13,32],[13,32]].map(q=>dia(...q)).join('')],'#c8102e')}</g></svg><strong>Chkobba</strong>`)}
  ${btn('pick:bel',`<svg viewBox="-85 -80 170 160" aria-hidden="true">${cd(-24,2,-12,['V',big('♥','#c8102e')],'#c8102e')}${cd(26,4,12,['9',big('♥','#c8102e')],'#c8102e')}</svg><strong>Belote</strong>`)}
- ${btn('online',`<svg viewBox="-85 -80 170 160" aria-hidden="true"><ellipse cx="0" cy="6" rx="78" ry="56" fill="#5a2c17"/><ellipse cx="0" cy="2" rx="68" ry="47" fill="#14633f"/><g transform="translate(0 2) scale(.5)">${cd(-26,0,-10,['A',big('♠','#24090f')],'#24090f')}${cd(28,0,10,['K',big('♥','#c8102e')],'#c8102e')}</g></svg><strong>En ligne</strong>`)}</section>`;
+ ${btn('online:rami',`<svg viewBox="-85 -80 170 160" aria-hidden="true"><ellipse cx="0" cy="6" rx="78" ry="56" fill="#5a2c17"/><ellipse cx="0" cy="2" rx="68" ry="47" fill="#14633f"/><g transform="translate(0 2) scale(.5)">${cd(-26,0,-10,['A',big('♠','#24090f')],'#24090f')}${cd(28,0,10,['K',big('♥','#c8102e')],'#c8102e')}</g></svg><strong>Rami en ligne</strong>`)}
+ ${btn('online:chk',`<svg viewBox="-85 -80 170 160" aria-hidden="true"><ellipse cx="0" cy="6" rx="78" ry="56" fill="#5a2c17"/><ellipse cx="0" cy="2" rx="68" ry="47" fill="#14633f"/><g transform="translate(0 2) scale(.5)">${cd(-26,0,-10,['7',big('♦','#c8102e')],'#c8102e')}${cd(28,0,10,['R',big('♣','#24090f')],'#24090f')}</g></svg><strong>Chkobba en ligne</strong>`)}</section>`;
 const cset=()=>`<div class="g">${C.names.map((n,i)=>`<label>${i?'Lo5ra':'Équipe wala la3eb'}<input id="cn${i}" data-cn="${i}" maxlength="18" value="${esc(n)}"></label>`).join('')}</div>
  <div class="f" style="gap:8px"><label>Tor7 youfa fi<input id="climit" data-cl="1" inputmode="numeric" maxlength="4" value="${C.limit}"></label><div class="row">${[11,21,31].map(v=>btn('k-lim:'+v,v,C.limit===v)).join('')}</div></div>`;
 const centry=()=>{const d=C.d,n=C.names.map(esc);return`<section class="box"><h2>${C.edit===null?'Tour '+(C.rounds.length+1):'Badel tour '+(C.edit+1)}</h2>
@@ -277,7 +278,7 @@ const fit=()=>{const m=S.mode==='team'?2:4;if(S.names.length>m){S.names=S.names.
 const fixNames=()=>{S.names=S.names.map((n,i)=>n.trim()||defName(S.mode,i));S.players=S.players.map((p,i)=>p.map((n,k)=>n.trim()||defP(i,k)))};
 app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const[a,x,y,z]=b.dataset.a.split(':');let up=false;err='';
  if(a==='own'){history.replaceState(null,'',location.pathname);location.reload();return}
- if(a==='online'){location.href='online.html';return}
+ if(a==='online'){location.href=x==='chk'?'chkobba.html':'online.html';return}
  if(a==='qr'){QR=!QR;draw();return}
  if(a==='qx'){Live.stop(G);QR=false;draw();return}
  QR=false;

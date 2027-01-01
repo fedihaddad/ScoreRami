@@ -9,7 +9,7 @@ Score keeper for Tunisian rami, chkobba and belote. A static site: no build step
 - `online.html`, `online.js`, `rules.js`: rami online; `chkobba.html`, `chkobba.js`, `chk.js`: chkobba online
 - `supabase/online.sql`: the referee of both (run again after each change)
 - `bots.js`: the computer player, when playing alone
-- `cards/`: the deck (court figures from Vector Playing Cards, public domain); `cards/fr/`: V, D, R for chkobba (from SVG-cards, LGPL-2.1)
+- `cards/`: the deck (court figures from Vector Playing Cards, public domain); `cards/ck/`: the chkobba deck, without corner numbers (court figures from SVG-cards, LGPL-2.1)
 - `sounds/`: card recordings from Casino Audio by Kenney (CC0)
 - `vendor/jsqr.js`: QR code reader by Cosmo Wolfe (Apache-2.0)
 - `sw.js`, `manifest.webmanifest`, `icons/`: install on a phone and work offline

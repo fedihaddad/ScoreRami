@@ -84,7 +84,6 @@ const startPage = () => {
   if (view === 'join') return `<div class="page"><header><h1>Od5ol l tor7</h1>${btn('view:', 'Rja3')}</header><section class="box"><h2>Ekteb el code</h2><input id="code" inputmode="numeric" maxlength="12" autocomplete="off" aria-label="El code mta3 et tor7" placeholder="000000"><p class="err" role="alert">${err}</p>${btn('enter', 'Od5ol', 'class="go"')}</section>${btn('view:scan', 'Scanni el QR code', 'class="big"')}</div>`;
   if (view === 'scan') return `<div class="page"><header><h1>Scanni el QR</h1>${btn('view:join', 'Rja3')}</header><video id="cam" playsinline muted></video><p>7ot el QR code fi west el taswira.</p></div>`;
   return `<div class="page"><header><h1>${G.name} en ligne</h1>${btn('home', 'Jeux')}</header>
-  <div class="row sw">${[['rami', 'Rami'], ['chk', 'Chkobba']].map(([k, n]) => btn('game:' + k, n, '', k === G.key)).join('')}</div>
   ${btn('view:solo', 'El3ab wahdek<small>Did el ordinateur</small>', 'class="big"')}${btn('view:new', 'Tor7 jdid<small>A3mel tawla w 3ayet l s7abek</small>', 'class="big"')}${btn('view:join', 'Od5ol l tor7<small>B QR code wala bel code</small>', 'class="big"')}
   ${last ? btn('open:' + last[0], 'Erja3 lel tor7 elli bdetou') : ''}</div>`;
 };
@@ -237,7 +236,6 @@ async function enter(fn, body, room) {
   busy = false; draw(); poll();
 }
 function play(a, x) {
-  if (a === 'game') { if (x !== G.key) location.href = PAGE[x]; return; }
   if (a === 'view') { view = x; err = ''; draw(); if (x === 'scan') scan(); return; }
   if (a === 'enter') { const c = document.getElementById('code').value.toLowerCase().replace(/[^a-z0-9]/g, ''); if (c.length < 6) { err = ERR.code; return draw(); } return go(c); }
   if (a === 'leave') bye('out');
