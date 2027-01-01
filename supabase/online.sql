@@ -277,8 +277,12 @@ begin
 end $$;
 
 create or replace function rami.chk_deal(inout r rami.rooms) language plpgsql volatile set search_path = '' as $$
-declare deck int[] := array(select x from generate_series(0, 39) x order by gen_random_uuid());
+declare deck int[];
 begin
+  loop -- three cards of one value on the table: shuffled and dealt again
+    deck := array(select x from generate_series(0, 39) x order by gen_random_uuid());
+    exit when not exists (select 1 from unnest(deck[1:4]) x group by x % 10 having count(*) > 2);
+  end loop;
   delete from rami.hands where room = r.id;
   insert into rami.hands select r.id, s, '{}' from generate_series(-cardinality(r.score), r.n) s where s <> 0;
   r.pile := deck[1:4]; r.stock := deck[5:40]; r.high := null; r.log := '[]'; r.turn := r.starter; r.turn_at := now(); r.phase := 'play';

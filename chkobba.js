@@ -86,10 +86,11 @@ function overlay() {
   const o = common(); if (o) return o;
   if (V.phase !== 'round' && V.phase !== 'over') return '';
   const r = V.rounds.at(-1), hi = Math.max(...V.score), win = sides().filter(i => V.score[i] === hi), yes = '<b class="yes">✓</b>';
+  const baji = k => r.w[k] === null ? ' <small class="mut">(baji)</small>' : '';
   const row = (t, f) => `<tr><td>${t}</td>${sides().map(i => `<td>${f(i)}</td>`).join('')}</tr>`;
   return `<div class="over"><section class="box"><h2 style="font-size:26px">${V.phase === 'over' ? `${sideName(win[0])} reb7${V.team ? 'ou' : ''}!` : 'Wfe el tour'}</h2>
   ${V.phase === 'round' && hi >= V.limit ? '<p>Ta3adol: nzidou tour bech na3rfou chkoun yerba7.</p>' : ''}
-  <table><thead><tr><th></th>${sides().map(i => `<th>${sideName(i)}</th>`).join('')}</tr></thead><tbody>${row('Karta', i => `${r.k[i]} ${r.w[0] === i ? yes : ''}`)}${row('Dinari', i => `${r.d[i]} ${r.w[1] === i ? yes : ''}`)}${row('Sab3a el 7aya', i => r.w[2] === i ? yes : '')}${row('Bermila', i => r.w[3] === i ? yes : '')}${row('Chkobba', i => r.c[i] || '')}${row('<b>El tour</b>', i => `<b>+${r.v[i]}</b>`)}${row('<b>El majmou3</b>', i => `<b style="font-size:22px">${V.score[i]}</b>`)}</tbody></table>
+  <table><thead><tr><th></th>${sides().map(i => `<th>${sideName(i)}</th>`).join('')}</tr></thead><tbody>${row('Karta' + baji(0), i => `${r.k[i]} ${r.w[0] === i ? yes : ''}`)}${row('Dinari' + baji(1), i => `${r.d[i]} ${r.w[1] === i ? yes : ''}`)}${row('Sab3a el 7aya', i => r.w[2] === i ? yes : '')}${row('Bermila' + baji(3), i => r.w[3] === i ? yes : '')}${row('Chkobba', i => r.c[i] || '')}${row('<b>El tour</b>', i => `<b>+${r.v[i]}</b>`)}${row('<b>El majmou3</b>', i => `<b style="font-size:22px">${V.score[i]}</b>`)}</tbody></table>
   <p class="err">${note}</p>${btn('next', V.phase === 'over' ? 'Revanche' : 'El tour el jey', 'class="go"')}${btn('sheet', 'Chouf el score')}</section></div>`;
 }
 function table() {

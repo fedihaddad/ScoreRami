@@ -162,7 +162,7 @@ const home=()=>`<header><h1>Chnoua bech tel3bou?</h1></header><section class="pi
 const cset=()=>`<div class="g">${C.names.map((n,i)=>`<label>${i?'Lo5ra':'Équipe wala la3eb'}<input id="cn${i}" data-cn="${i}" maxlength="18" value="${esc(n)}"></label>`).join('')}</div>
  <div class="f" style="gap:8px"><label>Tor7 youfa fi<input id="climit" data-cl="1" inputmode="numeric" maxlength="4" value="${C.limit}"></label><div class="row">${[11,21,31].map(v=>btn('k-lim:'+v,v,C.limit===v)).join('')}</div></div>`;
 const centry=()=>{const d=C.d,n=C.names.map(esc);return`<section class="box"><h2>${C.edit===null?'Tour '+(C.rounds.length+1):'Badel tour '+(C.edit+1)}</h2>
- ${PTS.map(([k,l,h,tie])=>`<div class="pt"><span><b>${l}</b> <span class="mut">${h}</span></span><div class="row">${btn(`k-p:${k}:0`,n[0],d.p[k]===0)}${tie?btn(`k-p:${k}:-1`,'Ta3adol',d.p[k]===-1):''}${btn(`k-p:${k}:1`,n[1],d.p[k]===1)}</div></div>`).join('')}
+ ${PTS.map(([k,l,h,tie])=>`<div class="pt"><span><b>${l}</b> <span class="mut">${h}</span></span><div class="row">${btn(`k-p:${k}:0`,n[0],d.p[k]===0)}${tie?btn(`k-p:${k}:-1`,'Baji',d.p[k]===-1):''}${btn(`k-p:${k}:1`,n[1],d.p[k]===1)}</div></div>`).join('')}
  <div class="pt">${[0,1].map(i=>`<div class="st"><span><b>Chkobba</b> ${n[i]}</span><div>${btn(`k-c:${i}:-1`,'−',undefined,`aria-label="Na99es chkobba: ${n[i]}"`)}<output>${d.c[i]}</output>${btn(`k-c:${i}:1`,'+',undefined,`aria-label="Zid chkobba: ${n[i]}"`)}</div></div>`).join('')}</div>
  <div class="pt">${[0,1].map(i=>`<div class="top"><h3>${n[i]}</h3><output>+${ccalc(d,i)}</output></div>`).join('')}</div>
  <p class="err" role="alert" style="margin-bottom:10px">${err}</p>${btn('k-ok',C.edit===null?'Sajjel el tour':'Sajjel el tabdil',undefined,'class="go"')}
