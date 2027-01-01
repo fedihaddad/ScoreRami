@@ -121,10 +121,10 @@ create or replace function rami.worth(c int[]) returns int
 language sql immutable set search_path = '' as $$
   select coalesce(sum(case when x >= 104 then 20 when x % 13 = 0 then 11 else least(x % 13 + 1, 10) end), 0)::int from unnest(c) x $$;
 
--- Could this card have been placed on the table?
+-- Could this card have been placed on the table, added to a formet or given for its joker?
 create or replace function rami.placeable(p_room text, c int) returns boolean
 language sql stable set search_path = '' as $$
-  select c < 104 and exists (select 1 from rami.melds m where m.room = p_room and (rami.norm(m.cards || c)).cards is not null) $$;
+  select c < 104 and exists (select 1 from rami.melds m where m.room = p_room and ((rami.norm(m.cards || c)).cards is not null or (rami.swap(m.cards, array[c])).cards is not null)) $$;
 
 -- Friche alone: four doubles, or three doubles and a joker. A double is the very same card twice.
 create or replace function rami.bad_hand(c int[]) returns boolean

@@ -4,7 +4,7 @@ const Bot = (() => {
   const R = typeof Rami === 'undefined' ? require('./rules.js') : Rami;
   const need = v => v.high ? v.high.x + 1 : 71;
   const natural = c => !R.joker(c), worth = c => R.rank(c) === 1 ? 11 : Math.min(R.rank(c), 10);
-  const fits = (v, c) => natural(c) && v.melds.some(m => R.norm(m.c.concat(c)));
+  const fits = (v, c) => natural(c) && v.melds.some(m => R.norm(m.c.concat(c)) || R.swap(m.c, [c]));
   // How much a card helps the rest of the hand: neighbours of its suit, others of its rank.
   function use(c, hand) {
     let n = 0;

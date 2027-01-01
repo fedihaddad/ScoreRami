@@ -162,7 +162,7 @@ function onMeld(i) { // does it, or asks when there is a choice
   if (k.length === 1) act(k[0], { m: i, c: chosen() }); else if (k.length) { ask = 'joker' + i; draw(); }
   return k.length > 0;
 }
-const placeable = c => !Rami.joker(c) && V.melds.some(m => Rami.norm(m.c.concat(c)));
+const placeable = c => !Rami.joker(c) && V.melds.some(m => Rami.norm(m.c.concat(c)) || Rami.swap(m.c, [c]));
 function status() {
   if (note) return [note, 'bad'];
   if (off) return ['Ma fammech internet, n3awdou njarbou...', 'bad'];
