@@ -31,11 +31,14 @@ const Bot = (() => {
     if (v.bad) return { a: 'friche' };
     if (!v.drawn) {
       if (v.top !== null) {
+        if (R.close(v.hand.concat(v.top), v.melds.map(m => m.c), v.top)) return { a: 'take' };
         const b = R.best(v.hand.concat(v.top), 1), used = b.melds.some(m => m.includes(v.top));
         if (down ? natural(v.top) && v.hand.length > 1 && (used || fits(v, v.top)) : used && b.pts >= need(v)) return { a: 'take' };
       }
       return { a: 'draw' };
     }
+    const shut = R.close(v.hand, v.melds.map(m => m.c), v.must);
+    if (shut) return { a: 'close', x: shut };
     const b = R.best(v.hand, 1);
     if (v.must !== null && !(b.pts >= need(v) && b.melds.some(m => m.includes(v.must)))) return { a: 'untake' };
     if (b.melds.length && (down || b.pts >= need(v))) return { a: 'down', x: { m: b.melds } };

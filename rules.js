@@ -88,6 +88,52 @@ const Rami = (() => {
     return { melds: res.list.map(m => norm(m.nat.concat(spare.splice(0, m.j))).cards), pts: res.pts };
   }
 
-  return { swap, norm: c => norm(c), best, joker, rank, suit };
+  // Closing in one go: new formets, cards added to the formets on the table, one card thrown. No points are needed.
+  // must: a card that has to be used. thrown: the card the player wants to throw. Uses as few jokers as it can.
+  // Returns { m: new formets, a: [[formet, cards]], c: the card thrown or null }, or null.
+  function close(hand, table, must = null, thrown = null) {
+    const nat = hand.filter(c => !joker(c)), jokers = hand.filter(joker).sort((a, b) => (b === must) - (a === must)), bit = new Map(nat.map((c, i) => [c, 1 << i])), full = (1 << nat.length) - 1;
+    if (thrown !== null && joker(thrown)) return null;
+    const sets = [], mask = c => c.reduce((a, x) => a | (bit.get(x) || 0), 0);
+    for (const m of all(hand)) { const n = m.cards.filter(c => !joker(c)); sets.push({ n, k: mask(n), j: m.cards.length - n.length, t: -1 }); }
+    table.forEach((m, t) => {
+      const seen = new Set([0]);
+      let wave = [[]];
+      while (wave.length) {
+        const next = [];
+        for (const s of wave) for (const c of nat) {
+          if (s.includes(c)) continue;
+          const n = [...s, c], k = mask(n);
+          if (seen.has(k)) continue;
+          for (let j = 0; j <= jokers.length; j++) if (norm(m.concat(n, jokers.slice(0, j)))) { seen.add(k); sets.push({ n, k, j, t }); next.push(n); break; }
+        }
+        wave = next;
+      }
+    });
+    const memo = new Map();
+    const go = (used, out, tables) => { // out: a card has been thrown already
+      if (used === full) return thrown !== null && !out ? null : { j: 0, list: [], c: null };
+      const key = used + '|' + out + '|' + tables;
+      if (memo.has(key)) return memo.get(key);
+      const i = nat.findIndex((c, i) => !(used & 1 << i)), b = 1 << i;
+      let top = null;
+      if (!out && nat[i] !== must && (thrown === null || thrown === nat[i])) { const r = go(used | b, true, tables); if (r) top = { ...r, c: nat[i] }; }
+      for (const s of sets) {
+        if (!(s.k & b) || s.k & used || tables.includes(',' + s.t + ',')) continue;
+        const r = go(used | s.k, out, s.t < 0 ? tables : tables + s.t + ',');
+        if (r && (!top || r.j + s.j < top.j || r.j + s.j === top.j && top.c === null)) top = { j: r.j + s.j, list: [s, ...r.list], c: r.c };
+      }
+      memo.set(key, top);
+      return top;
+    };
+    const r = go(0, false, ',');
+    if (!r || r.j > jokers.length || must !== null && joker(must) && !r.j) return null;
+    const spare = [...jokers], m = [], a = [];
+    for (const s of r.list) { const c = s.n.concat(spare.splice(0, s.j)); if (s.t < 0) m.push(norm(c).cards); else a.push([s.t, c]); }
+    if (thrown !== null && r.c !== thrown) return null;
+    return { m, a, c: r.c ?? spare[0] ?? null };
+  }
+
+  return { close, swap, norm: c => norm(c), best, joker, rank, suit };
 })();
 if (typeof module === 'object') module.exports = Rami;

@@ -226,7 +226,8 @@ declare h int[]; s int := rami.side(r, seat); rest int;
 begin
   select cards into h from rami.hands where room = r.id and hands.seat = throw_card.seat;
   if c is null or not c = any (h) then raise exception 'card'; end if;
-  if rami.placeable(r.id, c) then r.pls[s] := r.pls[s] + 30; r.log := rami.say(r, seat, 'place', c); end if;
+  -- The card that closes is never a placé.
+  if rami.placeable(r.id, c) and not (r.down[seat] and not exists (select 1 from unnest(h) x where x < 104 and x <> c)) then r.pls[s] := r.pls[s] + 30; r.log := rami.say(r, seat, 'place', c); end if;
   h := array_remove(h, c);
   update rami.hands set cards = h where room = r.id and hands.seat = throw_card.seat;
   r.pile := r.pile || c; r.moved[seat] := true;
@@ -364,7 +365,7 @@ language plpgsql volatile set search_path = '' as $$
 declare i text; t text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''); sides int;
 begin
   if p_n is null or p_n not between 2 and 4 or p_team is null or (p_team and p_n <> 4) or p_limit is null
-    or (p_game = 'chk' and (p_limit not between 5 and 101 or p_n = 4 and not p_team)) or (p_game = 'rami' and p_limit not between 100 and 20000) then raise exception 'settings'; end if;
+    or (p_game = 'chk' and (p_limit not between 5 and 101 or p_n = 3 or p_n = 4 and not p_team)) or (p_game = 'rami' and p_limit not between 100 and 20000) then raise exception 'settings'; end if;
   if (select count(*) from rami.rooms) >= 2000 then raise exception 'full'; end if;
   loop -- a six-digit code people can read out
     i := (100000 + floor(random() * 900000))::int::text;
@@ -502,6 +503,37 @@ begin
       r.high := jsonb_build_object('p', s - 1, 'x', total);
     end if;
     r.down[s] := true; r.must := null;
+  elsif p_act = 'close' then
+    -- The whole hand at once: a = cards added to formets [[formet, cards]], m = new formets, c = the card thrown.
+    -- Closing asks for no points, whatever the others went down with.
+    if jsonb_typeof(p_arg -> 'm') is distinct from 'array' or jsonb_typeof(p_arg -> 'a') is distinct from 'array'
+      or jsonb_array_length(p_arg -> 'm') > 5 or jsonb_array_length(p_arg -> 'a') > 15 then raise exception 'meld'; end if;
+    for e in select * from jsonb_array_elements(p_arg -> 'a') loop
+      select * into m from rami.melds where room = r.id and pos = (select pos from rami.melds where room = r.id order by pos offset greatest((e ->> 0)::int, 0) limit 1);
+      if not found then raise exception 'meld'; end if;
+      c := array(select x::int from jsonb_array_elements_text(e -> 1) x);
+      select * into q from rami.norm(m.cards || c);
+      if cardinality(c) = 0 or q.cards is null then raise exception 'meld'; end if;
+      used := used || c;
+      update rami.melds set cards = q.cards where room = r.id and pos = m.pos;
+    end loop;
+    select coalesce(max(pos), 0) into j from rami.melds where room = r.id;
+    for e in select * from jsonb_array_elements(p_arg -> 'm') loop
+      c := array(select x::int from jsonb_array_elements_text(e) x);
+      select * into q from rami.norm(c);
+      if q.cards is null then raise exception 'meld'; end if;
+      used := used || c; j := j + 1;
+      insert into rami.melds values (r.id, j, s, q.cards);
+    end loop;
+    if not used <@ h or (select count(distinct x) from unnest(used) x) <> cardinality(used) then raise exception 'card'; end if;
+    if r.must is not null and not r.must = any (used) then raise exception 'must'; end if;
+    one := (p_arg ->> 'c')::int;
+    h := array(select x from unnest(h) with ordinality t(x, o) where x <> all (used) order by o);
+    if exists (select 1 from unnest(h) x where x < 104 and x is distinct from one) or one is null and cardinality(h) > 0 then raise exception 'keep'; end if;
+    update rami.hands set cards = h where room = r.id and seat = s;
+    r.down[s] := true; r.must := null;
+    if one is not null then r := rami.throw_card(r, s, one);
+    else r.log := rami.say(r, s, 'close'); r := rami.finish(r, s, 0); end if;
   elsif p_act in ('add', 'swap') then
     if not r.down[s] then raise exception 'notdown'; end if;
     select * into m from rami.melds where room = r.id and pos = (select pos from rami.melds where room = r.id order by pos offset greatest((p_arg ->> 'm')::int, 0) limit 1);

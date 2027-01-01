@@ -35,6 +35,12 @@ function moves(m) { // what the chosen cards can do to a formet on the table: ta
   if (!myTurn() || !V.drawn || !V.down[V.seat] || !c.length || V.must !== null) return [];
   return [Rami.swap(m.c, c) && 'swap', c.length < V.hand.length && Rami.norm(m.c.concat(c)) && 'add'].filter(Boolean);
 }
+let shutAt = '', shutIs = null;
+function shut() { // how the whole hand can go at once, if it can: closing asks for no points
+  const k = V.id + V.v;
+  if (shutAt !== k) { shutAt = k; shutIs = myTurn() && V.drawn ? Rami.close(V.hand, V.melds.map(m => m.c), V.must) : null; }
+  return shutIs;
+}
 function onMeld(i) { // does it, or asks when there is a choice
   const k = moves(V.melds[i]);
   if (k.length === 1) act(k[0], { m: i, c: chosen() }); else if (k.length) { ask = 'joker' + i; draw(); }
@@ -47,6 +53,7 @@ function state() {
   if (V.phase !== 'play') return ['', ''];
   if (!myTurn()) return gone(V.turn) ? [`${gone(V.turn)[0]} ${nm(V.turn)} ${gone(V.turn)[2]}`, 'bad'] : [`Dour ${face(V.turn)} ${nm(V.turn)}`, ''];
   if (!V.drawn) return ['Dourek: ejbed carta', 'bad'];
+  if (shut()) return ['Tnajem tsakker!', 'good'];
   if (V.must !== null) return ['Ahbet biha, wala rajja3ha (+30)', 'bad'];
   if (!sel.size) return ['Dourek: tayach carta', 'bad'];
   const b = Rami.best(chosen(), 0, true);
@@ -55,11 +62,12 @@ function state() {
 }
 function actions() {
   const out = [btn('sort', 'Ratteb', 'class="small"')], c = chosen();
-  if (V.phase === 'play' && !V.melds.length) { const k = V.fr.filter(Boolean).length; out.push(btn('friche', V.bad ? 'Friche!' : 'Friche' + (k ? ` ${k}/${V.n}` : ''), V.bad ? 'class="go"' : '', V.bad ? undefined : V.fr[V.seat])); }
+  if (V.phase === 'play' && !V.melds.length && !shut()) { const k = V.fr.filter(Boolean).length; out.push(btn('friche', V.bad ? 'Friche!' : 'Friche' + (k ? ` ${k}/${V.n}` : ''), V.bad ? 'class="go"' : '', V.bad ? undefined : V.fr[V.seat])); }
   if (myTurn() && V.drawn) {
     const b = c.length ? Rami.best(c, 0, true) : { pts: 0, melds: [] }, ok = b.pts && c.length < V.hand.length && (V.down[V.seat] || b.pts >= need());
     if (V.must !== null) out.push(btn('ask:untake', 'Rajja3ha'));
-    out.push(btn('down', 'Ahbet' + (b.pts ? ' ' + b.pts : ''), ok ? 'class="go"' : 'disabled'));
+    if (shut()) out.push(btn('close', 'Sakker', 'class="go"'));
+    if (ok || !shut()) out.push(btn('down', 'Ahbet' + (b.pts ? ' ' + b.pts : ''), ok ? 'class="go"' : 'disabled'));
   } else if (V.phase === 'play' && !myTurn() && V.late && !bot(V.turn)) out.push(btn('skip', 'Kammel 3la ' + nm(V.turn)));
   return out.join('');
 }
@@ -70,7 +78,7 @@ const fan = () => {
 function overlay() {
   if (sure !== null) return `<div class="over"><section class="box" style="text-align:center"><div class="deck">${card(sure)}</div><h2>Hedhi placé</h2><p>Ken ttayachha, +30 3likom.</p>${btn('discard:' + sure, 'Tayachha', 'class="go"')}${btn('nodrop', 'Le, 5alliha')}</section></div>`;
   const box = (c, h, p, yes, no) => `<div class="over"><section class="box" style="text-align:center"><div class="deck">${card(c)}</div><h2>${h}</h2><p>${p}</p>${yes}${no}</section></div>`, no = btn('ask:', 'Le');
-  if (ask === 'take' && V.top !== null && !V.drawn) return box(V.top, 'Te5ou el matyoucha?', `Lazem tahbet biha taw b ${need()} wala akther. Ken trajja3ha: +30.`, btn('take:1', 'Ne5ouha', 'class="go"'), no);
+  if (ask === 'take' && V.top !== null && !V.drawn) return box(V.top, 'Te5ou el matyoucha?', Rami.close(V.hand.concat(V.top), V.melds.map(m => m.c), V.top) ? 'Tnajem tsakker biha!' : `Lazem tahbet biha taw b ${need()} wala akther. Ken trajja3ha: +30.`, btn('take:1', 'Ne5ouha', 'class="go"'), no);
   if (ask === 'untake' && V.must !== null) return box(V.must, 'Trajja3ha?', 'Ghalta: +30 3likom.', btn('untake', 'Rajja3ha', 'class="go"'), no);
   const jm = ask.startsWith('joker') && V.melds[+ask.slice(5)];
   if (jm && moves(jm).length === 2) return box(jm.c.find(Rami.joker), 'Te5ou el joker?', 'Wala tzid el carta w el joker yab9a 3al tawla.', btn('put:swap', 'Ne5ou el joker', 'class="go"'), btn('put:add', 'Nzid el carta bark') + btn('ask:', 'Batel'));
@@ -135,6 +143,7 @@ function press(a, x) { // true: handled, nothing more to draw
   if (a === 'draw' || a === 'take') {
     if (!myTurn()) note = ERR.turn; else if (V.drawn) note = ERR.drawn; else if (a === 'take' && V.top !== null && !V.down[V.seat] && !x) ask = 'take'; else if (a === 'draw' || V.top !== null) return act(a), true;
   }
+  if (a === 'close') return shut() ? (act('close', shut()), true) : false;
   if (a === 'down') return act('down', { m: Rami.best(chosen(), 0, true).melds }), true;
   if (a === 'meld') { if (onMeld(+x)) return true; if (sel.size) note = V.down[V.seat] ? ERR.meld : ERR.notdown; }
   if (a === 'discard') return act('discard', { c: +x }), true;
@@ -142,6 +151,10 @@ function press(a, x) { // true: handled, nothing more to draw
 }
 // Throw a card: dropped on the table, or chosen and then a tap on the pile.
 function toss(c) {
+  if (myTurn() && V.drawn && V.must !== c) { // the card that closes: nothing to warn about
+    const all = Rami.close(V.hand, V.melds.map(m => m.c), V.must, c);
+    if (all) return act('close', all);
+  }
   if (!myTurn()) note = ERR.turn; else if (!V.drawn) note = ERR.draw; else if (V.must === c) ask = 'untake'; else if (V.must !== null) note = ERR.must;
   else if (placeable(c)) sure = c; else return act('discard', { c });
   draw();

@@ -19,6 +19,7 @@ let mine = {}, form = { name: '', n: 4, team: true, limits: {}, face: Math.floor
 try { const o = JSON.parse(localStorage.getItem(STORE)); if (o) { mine = o.mine || {}; form = Object.assign(form, o.form); } } catch (e) {}
 if (!form.limits) form.limits = {};
 const limit = () => G.limits.includes(form.limits[G.key]) ? form.limits[G.key] : G.limits[1];
+const seats = () => G.pairs ? (form.n === 2 ? 2 : 4) : form.team ? 4 : form.n;
 const keep = () => { try { const ids = Object.keys(mine).sort((a, b) => mine[b].at - mine[a].at).slice(0, 5); mine = Object.fromEntries(ids.map(i => [i, mine[i]])); localStorage.setItem(STORE, JSON.stringify({ mine, form })); } catch (e) {} };
 
 let id = /^#r=([a-z0-9]{6,20})$/.exec(location.hash)?.[1];
@@ -77,7 +78,7 @@ addEventListener('pointerdown', wake, true); addEventListener('click', wake, tru
 const startPage = () => {
   const last = Object.entries(mine).sort((a, b) => b[1].at - a[1].at)[0], name = `<label>Esmek<input id="name" maxlength="18" autocomplete="off" value="${esc(form.name)}"></label>`;
   if (view === 'new' || view === 'solo') return `<div class="page"><header><h1>${view === 'solo' ? 'Wahdek' : 'Tor7 jdid'}</h1>${btn('view:', 'Rja3')}</header><section class="box">${name}${faces()}
-  ${G.pairs ? `<div class="row">${[[2, '1 vs 1'], [3, '3 la3eb'], [4, '2 vs 2']].map(([n, t]) => btn('n:' + n, t, '', form.n === n)).join('')}</div>` : `<div class="row">${btn('team:1', 'Équipe (4)', '', form.team)}${btn('team:0', 'Kol wahed wahdou', '', !form.team)}</div>`}
+  ${G.pairs ? `<div class="row">${[[2, '1 vs 1'], [4, '2 vs 2']].map(([n, t]) => btn('n:' + n, t, '', seats() === n)).join('')}</div>` : `<div class="row">${btn('team:1', 'Équipe (4)', '', form.team)}${btn('team:0', 'Kol wahed wahdou', '', !form.team)}</div>`}
   ${G.pairs || form.team ? '' : `<div class="row">${[2, 3, 4].map(n => btn('n:' + n, n + ' la3eb', '', form.n === n)).join('')}</div>`}
   <div><p style="font-weight:500;margin-bottom:6px">Tor7 youfa fi</p><div class="row">${G.limits.map(n => btn('lim:' + n, n, '', limit() === n)).join('')}</div></div>
   <p class="err" role="alert">${err}</p>${btn('create', 'Ebda el tor7', 'class="go"')}</section></div>`;
@@ -249,7 +250,7 @@ function play(a, x) {
   if (a === 'rot') { form.rot = !form.rot; keep(); }
   if (a === 'mute') { form.mute = !form.mute; keep(); wake(); }
   if (a === 'ask') ask = x || '';
-  if (a === 'create') return enter(G.create, { p_n: form.team ? 4 : form.n, p_team: form.team || !!G.pairs && form.n === 4, p_limit: limit() });
+  if (a === 'create') return enter(G.create, { p_n: seats(), p_team: G.pairs ? seats() === 4 : form.team, p_limit: limit() });
   if (a === 'sit') return enter('rami_join', { p_id: id, p_seat: +x }, true);
   if (a === 'copy') { navigator.clipboard?.writeText(link()).then(() => { note = 'Tnsa5: ab3thou l s7abek.'; draw(); }, () => { note = esc(link()); draw(); }); return; }
   if (a === 'sheet') sheet = !sheet;
