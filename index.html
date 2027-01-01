@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="aeb-Latn"><head><meta charset="utf-8">
+<title>Score Rami</title>
+<meta name="description" content="E7seb el score mta3 el rami w el chkobba fel 9ahwa.">
+<meta name="theme-color" content="#8f1027">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Score Rami">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Rubik;src:url(fonts/rubik.woff2) format('woff2');font-weight:300 900;font-display:swap}
+:root{--red:#8f1027;--deep:#6b0a1c;--ink:#24090f;--mut:#6d5057;--line:#e3d5d8;--gold:#ffc94d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--red);color:#fff;font:16px/1.45 Rubik,system-ui,sans-serif;color-scheme:light;overflow-x:clip}
+main{max-width:720px;margin:auto;padding:16px 16px 48px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:14px}
+h1{font-size:26px;line-height:1.05;margin:0;flex:1 0 auto;max-width:100%}h2{font-size:20px;margin:0 0 12px}h3{font-size:18px;margin:0;overflow-wrap:anywhere}
+p{margin:0}
+button,input{font:inherit;min-height:44px;border-radius:10px}
+button{border:1.5px solid var(--line);background:#fff;color:var(--ink);padding:8px 14px;cursor:pointer;font-weight:500}
+header button{padding:8px 9px;font-size:14px;background:var(--deep);border-color:var(--deep);color:#fff}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+button.go{width:100%;min-height:54px;background:var(--gold);border-color:var(--gold);font-weight:700;font-size:18px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.box :focus-visible{outline-color:var(--red)}
+input{width:100%;border:1.5px solid #b79fa5;background:#fff;color:var(--ink);padding:8px 12px}
+label{display:block;font-weight:500}label input{margin-top:4px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.card{position:relative;background:#fff;color:var(--ink);border-radius:14px;padding:14px;min-height:172px;display:flex;flex-direction:column;box-shadow:0 6px 0 var(--deep);overflow:hidden}
+.many .card{min-height:120px}
+.card.lead{box-shadow:0 0 0 4px var(--gold),0 8px 0 4px var(--deep)}
+.card i{position:absolute;right:-6px;bottom:-34px;font:120px/1 serif;opacity:.13}
+.card.r i{color:#c8102e;opacity:.2}
+.card b{font-size:clamp(40px,14vw,68px);line-height:1;margin:auto 0 6px;font-variant-numeric:tabular-nums}
+.many .card b{font-size:40px}
+.card .pq{margin-top:10px;position:relative}
+.left{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px;margin-bottom:14px}.left strong{font-size:28px;line-height:1.1;color:var(--gold)}
+.box{background:#fff;color:var(--ink);border-radius:14px;padding:16px;margin-bottom:16px}
+.f{display:grid;gap:16px}.g{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.row{display:flex;flex-wrap:wrap;gap:8px}.row>button{flex:1}
+.side{border-top:1.5px solid var(--line);padding:16px 0;display:grid;gap:12px}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.top output{font-size:24px;font-weight:700;color:var(--red)}
+.st{display:flex;align-items:center;justify-content:space-between;gap:8px}.st div{display:flex;align-items:center}
+.st button{width:48px;padding:0;font-size:22px}.st output{width:40px;text-align:center;font-weight:700}
+.err{color:#a30d25;font-weight:500}.err:empty{display:none}
+.mut{color:var(--mut);font-size:14px}
+.win{background:var(--gold);color:var(--ink)}.win h2{font-size:32px;line-height:1.05;overflow-wrap:anywhere}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:6px 8px;border-top:1px solid var(--line)}thead th{border:0;font-size:14px;max-width:110px;overflow-wrap:anywhere}
+th:first-child,td:first-child{text-align:left;padding-left:0}td.z{font-weight:700;color:var(--red)}td button{padding:4px 12px}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pick button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:20px 10px;border-radius:14px;border:0;box-shadow:0 6px 0 var(--deep);background:var(--gold)}
+.pick strong{font-size:28px;line-height:1.1}.pick small{font-size:14px;font-weight:400}
+.pick svg{width:100%;height:170px;margin-bottom:8px}
+.pt{display:grid;gap:6px;border-top:1.5px solid var(--line);padding:14px 0}.pt .mut{font-weight:400}.pt .row{flex-wrap:nowrap}.pt button{overflow-wrap:anywhere}
+.jar{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:10px;background:var(--gold);color:var(--ink);margin:0 -16px 14px;padding:8px 16px}
+.jar span{flex:1;overflow-wrap:anywhere}.jar b{font-size:20px}.jar button{font-size:14px;padding:6px 12px}
+.pr{display:flex;gap:6px}.card .pr .pq{flex:1;padding:8px 4px}.card .pr .mn{flex:none;width:44px;padding:0;font-size:22px}
+.tm{border-top:1.5px solid var(--line);padding-top:12px;display:grid;gap:8px}.tm output{font-weight:700;font-size:18px;color:var(--red);overflow-wrap:anywhere}
+tr.now td{background:#fff3d6}
+</style></head><body><main id="app"></main>
+<script>
+{
+const KEY='rami-score-1',app=document.getElementById('app'),SU=['♠','♥','♣','♦','♠','♥'];
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const num=(v,d=0)=>{const n=parseInt(v,10);return n>=0?Math.min(n,99999):d};
+const blank=n=>({w:null,cj:0,s:Array.from({length:n},()=>({down:null,pts:'',jk:0,pl:0}))});
+const defP=(i,k)=>'La3eb '+(i*2+k+1),defPl=n=>Array.from({length:n},(_,i)=>[defP(i,0),defP(i,1)]);
+const defName=(m,i)=>m==='team'?['A7na','Homa','Equipe 3'][i]:'La3eb '+(i+1);
+const fresh=()=>({view:'setup',mode:'team',names:['A7na','Homa'],players:defPl(2),first:null,limit:2500,nd:200,jk:20,wj:50,bn:20,pl:30,v:3,rounds:[],d:blank(2),edit:null,ask:null});
+let S=fresh(),err='';
+let G=null;
+const KEY2='chkobba-score-1',cblank=()=>({p:{},c:[0,0]}),cfresh=()=>({view:'setup',names:['A7na','Homa'],limit:21,rounds:[],d:cblank(),hold:null,edit:null,ask:null});
+let C=cfresh();
+const PTS=[['karta','Karta','Elli 3andou akther men 20 warka',1],['dinari','Dinari','Elli 3andou akther men 5 dinari',1],['sab3a','Sab3a el 7aya','Elli klé el 7 dinari',0],['bermila','Bermila','Akther 7. Ken 2 w 2, akther 6',1]];
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(KEY2,JSON.stringify(C))}catch(e){}};
+const ccalc=(r,i)=>PTS.filter(q=>r.p[q[0]]===i).length+r.c[i];
+const ctot=()=>[0,1].map(i=>C.rounds.reduce((a,r)=>a+ccalc(r,i),0));
+const sg=n=>n<0?'−'+-n:'+'+n;
+const calc=(r,i)=>{const p=r.s[i];let t=p.pl*S.pl;
+  if(r.f)return t;
+  if(r.w===i)return r.s.every((q,k)=>k===i||q.down===false)?t-S.bn:t;
+  if(r.w!==null)t+=(r.cj||0)*S.wj;
+  if(p.down===false)return t+S.nd;
+  return t+(p.down?num(p.pts)+p.jk*S.jk:0)};
+const seats=()=>S.mode==='team'?[0,1].flatMap(k=>S.names.map((_,i)=>S.players[i][k].trim()||defP(i,k))):S.names.map((n,i)=>n.trim()||defName('solo',i));
+const played=()=>S.rounds.filter(r=>!r.f).length,starter=()=>S.first===null?null:(S.first+played())%seats().length;
+const setStart=k=>{const n=seats().length;S.first=((k-played())%n+n)%n};
+const team=i=>{const p=[0,1].map(k=>S.players[i][k].trim()||defP(i,k)),d=p.map((x,k)=>x===defP(i,k));S.names[i]=d[0]&&d[1]?defName('team',i):p.map((x,k)=>d[k]?x:x.split(/\s+/)[0]).join(' & ')};
+const jname=k=>k===null||k===undefined?'':seats()[k]||'';
+const label=k=>{const n=S.rounds.slice(0,k+1).filter(r=>!r.f).length;return S.rounds[k].f?'Friche '+(n+1):''+n};
+const totals=()=>S.names.map((_,i)=>S.rounds.reduce((a,r)=>a+calc(r,i),0));
+const btn=(a,t,on,x='')=>`<button type="button" data-a="${a}" ${on===undefined?'':`aria-pressed="${!!on}"`} ${x}>${t}</button>`;
+const field=(k,l)=>`<label>${l}<input id="${k}" data-k="${k}" inputmode="numeric" maxlength="5" value="${S[k]}"></label>`;
+const rules=()=>`<div class="g">${field('nd','Mahabtch')}${field('jk','Joker fi yed elli 5ser')}${field('wj','Joker 3and elli sakker')}${field('bn','Sakker w 7ad ma hbat: yna99es')}${field('pl','Tayech placé')}</div>`;
+const names=()=>S.mode==='team'?S.names.map((n,i)=>`<div class="tm"><output id="tn${i}">${esc(n)}</output><div class="g">${[0,1].map(k=>{const v=S.players[i][k],d=defP(i,k);return`<label>La3eb ${k+1}<input id="p${i}${k}" data-pn="${i}:${k}" maxlength="18" autocomplete="off" placeholder="${d}" value="${v===d?'':esc(v)}"></label>`}).join('')}</div></div>`).join(''):`<div class="g">${S.names.map((n,i)=>`<label>La3eb ${i+1}<input id="n${i}" data-n="${i}" maxlength="18" autocomplete="off" placeholder="${defName('solo',i)}" value="${n===defName('solo',i)?'':esc(n)}"></label>`).join('')}</div>`;
+const startPick=c=>`<div class="g">${seats().map((n,k)=>btn('j:'+k,esc(n),c===k)).join('')}</div>`;
+const limit=()=>`<div class="f" style="gap:8px">${field('limit','Tor7 youfa fi')}<div class="row">${[1000,1500,2000,2500].map(v=>btn('lim:'+v,v,S.limit===v)).join('')}</div></div>`;
+const setup=()=>`<header><h1>Rami</h1>${btn('home','Jeux')}</header><section class="box f">
+ <div class="row">${btn('mode:team','Équipe',S.mode==='team')}${btn('mode:solo','Kol wahed wahdou',S.mode==='solo')}</div>
+ <div><p style="font-weight:500;margin-bottom:6px">${S.mode==='team'?'9adech men équipe?':'9adech men la3eb?'}</p><div class="row">${(S.mode==='team'?[2,3]:[2,3,4,5,6]).map(n=>btn('n:'+n,n,S.names.length===n)).join('')}</div></div>
+ ${names()}<div><p style="font-weight:500;margin-bottom:6px">Chkoun yebda el jarya el loula?</p>${startPick(S.first)}</div>${limit()}${rules()}<p class="err" role="alert">${err}</p>${btn('start','Ebda el tor7',undefined,'class="go"')}</section>`;
+const step=(i,k,l,v)=>`<div class="st"><span>${l}</span><div>${btn(`st:${i}:${k}:-1`,'−',undefined,`aria-label="Na99es: ${l}"`)}<output>${v}</output>${btn(`st:${i}:${k}:1`,'+',undefined,`aria-label="Zid: ${l}"`)}</div></div>`;
+const entry=()=>{const d=S.d;return`<section class="box"><h2>${S.edit===null?'Jarya '+(played()+1):'Badel: '+(S.rounds[S.edit].f?'':'jarya ')+label(S.edit)}</h2>
+ <p style="font-weight:500;margin-bottom:6px">Chkoun sakker?</p><div class="row" style="margin-bottom:16px">${S.names.map((n,i)=>btn('w:'+i,esc(n),d.w===i)).join('')}</div>
+ <div style="margin-bottom:16px">${btn('fr',S.edit===null?'Friche: sajjel 0 w n3awdou el jarya':'Friche (0)',S.edit===null?undefined:d.f,'style="width:100%"')}</div>
+ ${d.s.map((p,i)=>`<div class="side"><div class="top"><h3>${esc(S.names[i])}</h3><output id="o${i}">${sg(calc(d,i))}</output></div>
+ ${d.f?'':d.w===i?`<p class="mut">Sakker: 0, wala −${S.bn} ken 7ad ma hbat</p><div class="st"><span>Joker fadhil</span><div>${btn('cj:-1','−',undefined,'aria-label="Na99es joker elli sakker"')}<output>${d.cj||0}</output>${btn('cj:1','+',undefined,'aria-label="Zid joker elli sakker"')}</div></div>`:`<div class="row">${btn(`dn:${i}:0`,'Mahabtch',p.down===false)}${btn(`dn:${i}:1`,'Habet',p.down===true)}</div>
+ ${p.down?`<label>Elli b9a fel kaf (bla joker)<input id="p${i}" data-p="${i}" inputmode="numeric" maxlength="5" placeholder="0" value="${esc(p.pts)}"></label>`:''}
+ ${p.down?step(i,'jk',`Joker b9a fel kaf (${S.jk})`,p.jk):''}`}
+ ${S.edit===null?'':step(i,'pl',`Tayech placé (${S.pl})`,p.pl)}</div>`).join('')}
+ <p class="err" role="alert" style="margin-bottom:10px">${err}</p>${btn('ok',S.edit===null?'Sajjel el jarya':'Sajjel el tabdil',undefined,'class="go"')}
+ ${S.edit===null?'':`<div class="row" style="margin-top:8px">${btn('cancel','Batel')}${btn('del','Fassa5 el jarya')}</div>`}</section>`};
+const game=()=>{const base=totals(),live=S.edit===null?S.d:S.hold,over=S.rounds.length>0&&Math.max(...base)>=S.limit,t=base.map((v,i)=>v+(live?live.s[i].pl*S.pl:0)),min=Math.min(...t),mx=Math.max(...t),w=S.names.filter((_,i)=>t[i]===min);
+ return`<header><h1>Rami</h1>${btn('home','Jeux')}${btn('set','Règles',S.ask==='set')}${btn('new','Tor7 jdid')}</header>
+ ${S.ask==='new'?`<section class="box"><h2>Tebda tor7 jdid?</h2><p style="margin-bottom:12px">El score hedha yetfassa5.</p><div class="row">${btn('close','Le, kammel')}${btn('reset','Ey, tor7 jdid')}</div></section>`:''}
+ ${S.ask==='set'?`<section class="box f"><h2 style="margin:0">Règles</h2>${names()}${limit()}${rules()}<p class="mut">Ay tabdil ye7seb 3al jaryet el kol, 7atta elli fetou.</p>${btn('close','Sakker el règles')}</section>`:''}
+ ${over?'':`<div class="jar"><span>Jarya ${played()+1}${starter()===null?': chkoun yebda?':` mta3 <b>${esc(jname(starter()))}</b>`}</span>${starter()===null?'':btn('jb','Badel',S.ask==='jar')}</div>${starter()===null||S.ask==='jar'?`<section class="box"><h2>Jarya mta3 chkoun taw?</h2>${startPick(starter())}</section>`:''}`}
+ <div class="left"><span>Nel3bou 3ala ${S.limit}</span><strong>Mazel ${Math.max(0,S.limit-mx)}</strong></div>
+ <section class="cards ${t.length>2?'many':''}">${S.names.map((n,i)=>`<div class="card ${i%2?'r':''} ${S.rounds.length&&mx>min&&t[i]===min?'lead':''}"><i aria-hidden="true">${SU[i]}</i><h3>${esc(n)}</h3><b>${t[i]}</b>${over||S.edit!==null?'':`${S.d.s[i].pl?`<small>Placé: ${S.d.s[i].pl} (+${S.d.s[i].pl*S.pl})</small>`:''}<div class="pr">${btn(`st:${i}:pl:1`,'Placé +'+S.pl,undefined,`class="pq" aria-label="Placé +${S.pl}: ${esc(n)}"`)}${S.d.s[i].pl?btn(`st:${i}:pl:-1`,'−',undefined,`class="pq mn" aria-label="Na77i placé: ${esc(n)}"`):''}</div>`}</div>`).join('')}</section>
+ ${over?`<section class="box win"><h2>${w.length>1?'Ta3adol: '+w.map(esc).join(' w '):esc(w[0])+' reb7!'}</h2><p style="margin-bottom:12px">${w.length===t.length?'':'5sar: '+S.names.filter((_,i)=>t[i]===mx).map(esc).join(' w ')+' ('+mx+')'}</p>${btn('reset','Revanche',undefined,'style="width:100%"')}</section>`:''}
+ ${!over||S.edit!==null?entry():''}
+ ${S.rounds.length||S.d.s.some(p=>p.pl)?`<section class="box"><h2>El jaryet</h2><div class="scroll"><table><thead><tr><th>Jarya</th>${S.names.map(n=>`<th>${esc(n)}</th>`).join('')}</tr></thead><tbody>${S.edit===null&&S.d.s.some(p=>p.pl)?`<tr class="now"><td>Taw: placé</td>${S.d.s.map(p=>`<td>${p.pl*S.pl}</td>`).join('')}</tr>`:''}${S.rounds.map((r,k)=>`<tr><td>${btn('edit:'+k,label(k)+' badel')}${r.j===undefined||r.j===null?'':`<br><small class="mut">${esc(jname(r.j))}</small>`}</td>${S.names.map((_,i)=>`<td class="${r.w===i?'z':''}">${calc(r,i)}${r.w===i?' ✓':''}</td>`).join('')}</tr>`).reverse().join('')}</tbody></table></div><p class="mut" style="margin-top:8px">✓ howa elli sakker.</p></section>`:''}`};
+const cd=(x,y,rot,t,c)=>`<g transform="translate(${x} ${y}) rotate(${rot})"><rect x="-38" y="-56" width="76" height="112" rx="8" fill="#fff" stroke="#6b0a1c" stroke-width="2"/><text x="-31" y="-34" font-size="20" font-weight="700" fill="${c}">${t[0]}</text>${t[1]}</g>`;
+const dia=(x,y)=>`<path d="M${x} ${y-10}l8 10-8 10-8-10z" fill="#c8102e"/>`;
+const big=(q,c)=>`<text y="22" text-anchor="middle" font-size="58" fill="${c}">${q}</text>`;
+const home=()=>{const t=totals(),k=ctot(),st=(n,v)=>n.length>2?n.length+' la3eb, tor7 mazel':n.map((x,i)=>esc(x)+' '+v[i]).join(', ');
+ return`<header><h1>Chnoua bech tel3bou?</h1></header><section class="pick">
+ ${btn('pick:rami',`<svg viewBox="-85 -80 170 160" aria-hidden="true">${cd(-34,6,-16,['A',big('♠','#24090f')],'#24090f')}${cd(0,-4,0,['K',big('♥','#c8102e')],'#c8102e')}${cd(34,6,16,['Q',big('♣','#24090f')],'#24090f')}</svg><strong>Rami</strong><small>${S.view==='game'?'Kammel: '+st(S.names,t):'Tor7 jdid'}</small>`)}
+ ${btn('pick:chk',`<svg viewBox="-85 -80 170 160" aria-hidden="true"><g transform="scale(1.3)">${cd(0,0,0,['7',[[-13,-28],[13,-28],[0,-14],[-13,2],[13,2],[-13,32],[13,32]].map(q=>dia(...q)).join('')],'#c8102e')}</g></svg><strong>Chkobba</strong><small>${C.view==='game'?'Kammel: '+st(C.names,k):'Tor7 jdid'}</small>`)}</section>`};
+const cset=()=>`<div class="g">${C.names.map((n,i)=>`<label>${i?'Lo5ra':'Équipe wala la3eb'}<input id="cn${i}" data-cn="${i}" maxlength="18" value="${esc(n)}"></label>`).join('')}</div>
+ <div class="f" style="gap:8px"><label>Tor7 youfa fi<input id="climit" data-cl="1" inputmode="numeric" maxlength="4" value="${C.limit}"></label><div class="row">${[11,21,31].map(v=>btn('k-lim:'+v,v,C.limit===v)).join('')}</div></div>`;
+const centry=()=>{const d=C.d,n=C.names.map(esc);return`<section class="box"><h2>${C.edit===null?'Tour '+(C.rounds.length+1):'Badel tour '+(C.edit+1)}</h2>
+ ${PTS.map(([k,l,h,tie])=>`<div class="pt"><span><b>${l}</b> <span class="mut">${h}</span></span><div class="row">${btn(`k-p:${k}:0`,n[0],d.p[k]===0)}${tie?btn(`k-p:${k}:-1`,'Ta3adol',d.p[k]===-1):''}${btn(`k-p:${k}:1`,n[1],d.p[k]===1)}</div></div>`).join('')}
+ <div class="pt">${[0,1].map(i=>`<div class="st"><span><b>Chkobba</b> ${n[i]}</span><div>${btn(`k-c:${i}:-1`,'−',undefined,`aria-label="Na99es chkobba: ${n[i]}"`)}<output>${d.c[i]}</output>${btn(`k-c:${i}:1`,'+',undefined,`aria-label="Zid chkobba: ${n[i]}"`)}</div></div>`).join('')}</div>
+ <div class="pt">${[0,1].map(i=>`<div class="top"><h3>${n[i]}</h3><output>+${ccalc(d,i)}</output></div>`).join('')}</div>
+ <p class="err" role="alert" style="margin-bottom:10px">${err}</p>${btn('k-ok',C.edit===null?'Sajjel el tour':'Sajjel el tabdil',undefined,'class="go"')}
+ ${C.edit===null?'':`<div class="row" style="margin-top:8px">${btn('k-cancel','Batel')}${btn('k-del','Fassa5 el tour')}</div>`}</section>`};
+const chk=()=>{if(C.view==='setup')return`<header><h1>Chkobba</h1>${btn('home','Jeux')}</header><section class="box f">${cset()}<p class="err" role="alert">${err}</p>${btn('k-start','Ebda el tor7',undefined,'class="go"')}</section>`;
+ const base=ctot(),mb=Math.max(...base),over=mb>=C.limit&&base[0]!==base[1],live=C.edit===null?C.d:C.hold,t=base.map((v,i)=>v+(live?live.c[i]:0)),mx=Math.max(...t),w=base[0]>base[1]?0:1;
+ return`<header><h1>Chkobba</h1>${btn('home','Jeux')}${btn('k-set','Règles',C.ask==='set')}${btn('k-new','Tor7 jdid')}</header>
+ ${C.ask==='new'?`<section class="box"><h2>Tebda tor7 jdid?</h2><p style="margin-bottom:12px">El score hedha yetfassa5.</p><div class="row">${btn('k-close','Le, kammel')}${btn('k-reset','Ey, tor7 jdid')}</div></section>`:''}
+ ${C.ask==='set'?`<section class="box f"><h2 style="margin:0">Règles</h2>${cset()}${btn('k-close','Sakker el règles')}</section>`:''}
+ <div class="left"><span>Nel3bou 3ala ${C.limit}</span><strong>Mazel ${Math.max(0,C.limit-mx)}</strong></div>
+ <section class="cards">${C.names.map((n,i)=>`<div class="card ${i?'':'r'} ${t[i]>t[1-i]?'lead':''}"><i aria-hidden="true">${i?'♠':'♦'}</i><h3>${esc(n)}</h3><b>${t[i]}</b>${over||C.edit!==null?'':btn(`k-c:${i}:1`,'Chkobba +1',undefined,`class="pq" aria-label="Chkobba +1: ${esc(n)}"`)}</div>`).join('')}</section>
+ ${over?`<section class="box win"><h2>${esc(C.names[w])} reb7!</h2><p style="margin-bottom:12px">${base[w]} - ${base[1-w]}</p>${btn('k-reset','Revanche',undefined,'style="width:100%"')}</section>`:mb>=C.limit?'<p style="margin-bottom:14px">Ta3adol: zidou tour bech ta3rfou chkoun yerba7.</p>':''}
+ ${!over||C.edit!==null?centry():''}
+ ${C.rounds.length?`<section class="box"><h2>Les tours</h2><table><thead><tr><th>Tour</th>${C.names.map(n=>`<th>${esc(n)}</th>`).join('')}</tr></thead><tbody>${C.rounds.map((q,k)=>`<tr><td>${btn('k-edit:'+k,(k+1)+' badel')}</td><td>${ccalc(q,0)}</td><td>${ccalc(q,1)}</td></tr>`).reverse().join('')}</tbody></table></section>`:''}`};
+const cact=(a,x,y)=>{let up=false;const names=()=>C.names=C.names.map((n,i)=>n.trim()||['A7na','Homa'][i]),end=()=>{C.d=C.hold||cblank();C.hold=null;C.edit=null;up=true};
+ if(a==='lim')C.limit=+x;
+ if(a==='start'){if(C.limit<1)err='Hot el score elli youfa fih el tor7.';else{names();Object.assign(C,{view:'game',rounds:[],d:cblank(),hold:null,edit:null,ask:null});up=true}}
+ if(a==='p'){if(C.d.p[x]===+y)delete C.d.p[x];else C.d.p[x]=+y}
+ if(a==='c')C.d.c[x]=Math.max(0,Math.min(20,C.d.c[x]+ +y));
+ if(a==='ok'){const m=PTS.find(q=>C.d.p[q[0]]===undefined);if(m)err=m[1]+': chkoun 5dhaha?';else{if(C.edit===null)C.rounds.push(C.d);else C.rounds[C.edit]=C.d;end()}}
+ if(a==='edit'){if(C.edit===null)C.hold=C.d;C.edit=+x;C.d=JSON.parse(JSON.stringify(C.rounds[x]))}
+ if(a==='cancel')end();
+ if(a==='del'){C.rounds.splice(C.edit,1);end()}
+ if(a==='set')C.ask=C.ask==='set'?null:'set';
+ if(a==='new'){C.ask='new';up=true}
+ if(a==='close'){names();if(C.limit<1)C.limit=21;C.ask=null}
+ if(a==='reset'){Object.assign(C,{view:'setup',rounds:[],d:cblank(),hold:null,edit:null,ask:null});up=true}
+ draw();if(up)scrollTo(0,0);if(a==='edit')app.querySelector('.pt').scrollIntoView({block:'center'})};
+const draw=()=>{const id=document.activeElement?.dataset?.a;app.innerHTML=!G?home():G==='chk'?chk():S.view==='setup'?setup():game();save();if(id)app.querySelector(`[data-a="${id}"]`)?.focus({preventScroll:true})};
+const fixNames=()=>{S.names=S.names.map((n,i)=>n.trim()||defName(S.mode,i));S.players=S.players.map((p,i)=>p.map((n,k)=>n.trim()||defP(i,k)))};
+app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const[a,x,y,z]=b.dataset.a.split(':');let up=false;err='';
+ if(a==='home'||a==='pick'){G=x||null;draw();scrollTo(0,0);return}
+ if(a.startsWith('k-')){cact(a.slice(2),x,y);return}
+ if(a==='mode'&&x!==S.mode){S.mode=x;S.names=Array.from({length:x==='team'?2:4},(_,i)=>defName(x,i));S.players=defPl(S.names.length);S.first=null}
+ if(a==='n'){S.names=Array.from({length:+x},(_,i)=>S.names[i]||defName(S.mode,i));S.players=Array.from({length:+x},(_,i)=>S.players[i]||[defP(i,0),defP(i,1)]);S.first=null}
+ if(a==='j'){if(S.view==='setup')S.first=+x;else{setStart(+x);S.ask=null}}
+ if(a==='jb')S.ask=S.ask==='jar'?null:'jar';
+ if(a==='fr'){if(S.edit===null){const n=blank(S.names.length);n.s.forEach((p,i)=>p.pl=S.d.s[i].pl);S.rounds.push(Object.assign(n,{f:true,j:starter()}));S.d=blank(S.names.length);up=true}else{S.d.f=!S.d.f;if(S.d.f)S.d.w=null}}
+ if(a==='lim')S.limit=+x;
+ if(a==='start'){if(S.limit<1)err='Hot el score elli youfa fih el tor7.';else if(S.first===null)err='E5tar chkoun yebda el jarya el loula.';else{fixNames();S.view='game';S.rounds=[];S.d=blank(S.names.length);S.edit=null;S.ask=null;up=true}}
+ if(a==='w'){S.d.w=S.d.w===+x?null:+x;S.d.cj=0;S.d.f=false}
+ if(a==='cj')S.d.cj=Math.max(0,Math.min(8,(S.d.cj||0)+ +x));
+ if(a==='dn')S.d.s[x].down=y==='1';
+ if(a==='st')S.d.s[x][y]=Math.max(0,Math.min(y==='jk'?8:20,S.d.s[x][y]+ +z));
+ if(a==='ok'){const d=S.d,m=d.s.findIndex((p,i)=>i!==d.w&&p.down===null),q=d.s.findIndex((p,i)=>i!==d.w&&p.down&&p.pts===''&&!p.jk);
+  if(d.f){S.rounds[S.edit]=d;S.d=S.hold||blank(S.names.length);S.hold=null;S.edit=null;up=true}
+  else if(d.w===null)err='E5tar chkoun sakker.';
+  else if(m>=0)err=esc(S.names[m])+': habet wala mahabtch?';
+  else if(q>=0)err=esc(S.names[q])+': 9adech b9a fel kaf?';
+  else{if(S.edit===null)S.rounds.push(Object.assign(d,{j:starter()}));else S.rounds[S.edit]=d;S.d=S.hold||blank(S.names.length);S.hold=null;S.edit=null;up=true}}
+ if(a==='edit'){if(S.edit===null)S.hold=S.d;S.edit=+x;S.d=JSON.parse(JSON.stringify(S.rounds[x]))}
+ if(a==='cancel'||a==='del'){if(a==='del')S.rounds.splice(S.edit,1);S.d=S.hold||blank(S.names.length);S.hold=null;S.edit=null;up=true}
+ if(a==='set')S.ask=S.ask==='set'?null:'set';
+ if(a==='new'){S.ask='new';up=true}
+ if(a==='close'){fixNames();if(S.limit<1)S.limit=2500;S.ask=null}
+ if(a==='reset'){Object.assign(S,{view:'setup',first:null,rounds:[],d:blank(S.names.length),hold:null,edit:null,ask:null});up=true}
+ draw();if(up)scrollTo(0,0);if(a==='edit')app.querySelector('[data-a="w:0"]').scrollIntoView({block:'center'})});
+app.addEventListener('input',e=>{const t=e.target,D=t.dataset;
+ if(D.cn!==undefined)C.names[D.cn]=t.value;
+ if(D.cl){t.value=t.value.replace(/\D/g,'');C.limit=num(t.value);app.querySelectorAll('[data-a^="k-lim:"]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a==='k-lim:'+C.limit))}
+ if(D.n!==undefined)S.names[D.n]=t.value;
+ if(D.pn){const[i,k]=D.pn.split(':');S.players[i][k]=t.value;team(+i);document.getElementById('tn'+i).textContent=S.names[i]}
+ if(D.n!==undefined||D.pn)seats().forEach((n,k)=>app.querySelectorAll(`[data-a="j:${k}"]`).forEach(b=>b.textContent=n));
+ if(D.k){t.value=t.value.replace(/\D/g,'');S[D.k]=num(t.value);
+  if(D.k==='limit')app.querySelectorAll('[data-a^="lim:"]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a==='lim:'+S.limit))}
+ if(D.p!==undefined){t.value=t.value.replace(/\D/g,'');S.d.s[D.p].pts=t.value;document.getElementById('o'+D.p).textContent=sg(calc(S.d,+D.p))}
+ save()});
+app.addEventListener('change',e=>{const D=e.target.dataset;if(G==='rami'&&S.view==='game'&&(D.k||D.pn||D.n!==undefined))setTimeout(()=>{const id=document.activeElement?.id;draw();if(id)document.getElementById(id)?.focus({preventScroll:true})},150)});
+const boot=d=>{try{const c=d?.C||JSON.parse(localStorage.getItem(KEY2));if(c?.names)C=Object.assign(cfresh(),c)}catch(e){}G=d?.C?d.G:d?.names?'rami':null;try{const o=d?.C?d.S:d?.names?d:JSON.parse(localStorage.getItem(KEY));if(o?.names){S=Object.assign(fresh(),o);if(!o.players)S.players=defPl(S.names.length);if(!o.v&&o.jk===50)S.jk=20;if(!(o.v>=3)&&o.limit===1000)S.limit=2500;S.v=3}}catch(e){}draw()};
+boot();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script></body></html>
