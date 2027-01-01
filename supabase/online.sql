@@ -1,4 +1,4 @@
--- Rami online: the referee. It deals, hides each hand, checks every move and counts the score.
+-- Rami and chkobba online: the referee. It deals, hides each hand, checks every move and counts the score.
 -- Run once in Supabase, after setup.sql: SQL Editor, New query, paste everything, Run.
 -- Running it again is safe and keeps the tables being played.
 --
@@ -31,6 +31,7 @@ create table if not exists rami.hands (
 create table if not exists rami.melds (
   room text references rami.rooms on delete cascade, pos int, seat int not null, cards int[] not null, primary key (room, pos)
 );
+alter table rami.rooms add column if not exists game text not null default 'rami'; -- rami or chk
 alter table rami.rooms add column if not exists icons int[] not null default '{}';  -- each seat's picture, by number
 alter table rami.rooms add column if not exists high jsonb;                         -- best first meld of the round {p, x}
 alter table rami.rooms enable row level security;
@@ -137,11 +138,36 @@ language sql immutable set search_path = '' as $$
   select coalesce(jsonb_agg(e order by o), '[]') from (
     select e, o from jsonb_array_elements(r.log || jsonb_build_object('p', seat - 1, 'a', a, 'x', x)) with ordinality t(e, o) order by o desc limit 6) q $$;
 
+-- ===== Chkobba =====
+-- Same rooms. pile = cards on the table, pls = chkobbas of this round per side, high = who took last,
+-- hands with seat -1, -2... = what each side has won. Cards 0-39: suit = n / 10, value = n % 10 + 1.
+
+-- What card c can take: cards of its own value if there are any, otherwise every group adding up to it.
+create or replace function rami.chk_options(tbl int[], c int) returns setof int[]
+language sql immutable set search_path = '' as $$
+  with recursive t as (select x, x % 10 + 1 v from unnest(tbl) x),
+  g as (
+    select array[x] cards, x top, v total from t where v < c % 10 + 1
+    union all
+    select g.cards || t.x, t.x, g.total + t.v from g join t on t.x > g.top and g.total + t.v <= c % 10 + 1 where g.total < c % 10 + 1
+  )
+  select array[x] from t where v = c % 10 + 1
+  union all
+  select cards from g where total = c % 10 + 1 and not exists (select 1 from t where v = c % 10 + 1) $$;
+
+create or replace function rami.chk_view(r rami.rooms, seat int) returns jsonb
+language sql stable set search_path = '' as $$
+  select jsonb_build_object('score', r.score, 'pls', r.pls, 'stock', cardinality(r.stock), 'table', r.pile, 'starter', r.starter - 1, 'turn', r.turn - 1,
+    'late', rami.late(r), 'rounds', r.rounds, 'log', r.log,
+    'hand', coalesce((select to_jsonb(cards) from rami.hands h where h.room = r.id and h.seat = chk_view.seat), '[]'),
+    'counts', (select jsonb_agg(coalesce(cardinality(h.cards), 0) order by s) from generate_series(1, r.n) s left join rami.hands h on h.room = r.id and h.seat = s),
+    'won', (select jsonb_agg(coalesce(cardinality(h.cards), 0) order by s) from generate_series(1, cardinality(r.score)) s left join rami.hands h on h.room = r.id and h.seat = -s)) $$;
+
 -- What one seat may see. Other hands are only counted, until the round is over.
 create or replace function rami.view(r rami.rooms, seat int) returns jsonb
 language sql stable set search_path = '' as $$
-  select jsonb_build_object('id', r.id, 'v', r.v, 'n', r.n, 'team', r.team, 'limit', r.lim, 'phase', r.phase, 'names', to_jsonb(r.names), 'icons', (select jsonb_agg(r.icons[s] order by s) from generate_series(1, r.n) s), 'seat', seat - 1, 'here', rami.here(r.id, r.n))
-  || case when seat is null or r.phase = 'lobby' then '{}'::jsonb else jsonb_build_object(
+  select jsonb_build_object('id', r.id, 'game', r.game, 'v', r.v, 'n', r.n, 'team', r.team, 'limit', r.lim, 'phase', r.phase, 'names', to_jsonb(r.names), 'icons', (select jsonb_agg(r.icons[s] order by s) from generate_series(1, r.n) s), 'seat', seat - 1, 'here', rami.here(r.id, r.n))
+  || case when seat is null or r.phase = 'lobby' then '{}'::jsonb when r.game = 'chk' then rami.chk_view(r, seat) else jsonb_build_object(
     'score', r.score, 'pls', r.pls, 'stock', cardinality(r.stock), 'pile', cardinality(r.pile), 'top', r.pile[cardinality(r.pile)], 'heap', to_jsonb(r.pile[greatest(1, cardinality(r.pile) - 3):]),
     'down', r.down, 'fr', r.fr, 'starter', r.starter - 1, 'turn', r.turn - 1, 'drawn', r.drawn,
     'must', case when seat = r.turn then r.must end,
@@ -240,25 +266,118 @@ begin
   return p;
 end $$;
 
+-- Chkobba: dealing, playing a card, counting.
+create or replace function rami.chk_give(inout r rami.rooms) language plpgsql set search_path = '' as $$
+declare s int;
+begin
+  for s in 1..r.n loop
+    update rami.hands set cards = r.stock[1:3] where room = r.id and seat = s;
+    r.stock := r.stock[4:];
+  end loop;
+end $$;
+
+create or replace function rami.chk_deal(inout r rami.rooms) language plpgsql volatile set search_path = '' as $$
+declare deck int[] := array(select x from generate_series(0, 39) x order by gen_random_uuid());
+begin
+  delete from rami.hands where room = r.id;
+  insert into rami.hands select r.id, s, '{}' from generate_series(-cardinality(r.score), r.n) s where s <> 0;
+  r.pile := deck[1:4]; r.stock := deck[5:40]; r.high := null; r.log := '[]'; r.turn := r.starter; r.turn_at := now(); r.phase := 'play';
+  r.pls := array_fill(0, array[cardinality(r.score)]);
+  r := rami.chk_give(r);
+end $$;
+
+-- The one side with the most, or null when it is shared.
+create or replace function rami.most(x int[]) returns int
+language sql immutable set search_path = '' as $$
+  select case when count(*) = 1 then min(o)::int end from unnest(x) with ordinality t(v, o) where v = (select max(v) from unnest(x) v) $$;
+
+create or replace function rami.chk_finish(inout r rami.rooms) language plpgsql set search_path = '' as $$
+declare k int[]; d int[]; b int[]; hay int; w int[]; v int[] := r.pls; x int; top int;
+begin
+  if r.high is not null then
+    update rami.hands set cards = cards || r.pile where room = r.id and seat = -(r.high ->> 's')::int;
+    r.pile := '{}';
+  end if;
+  select array_agg(cardinality(cards) order by seat desc), array_agg((select count(*)::int from unnest(cards) q where q >= 30) order by seat desc),
+    array_agg((select coalesce(sum(case q % 10 when 6 then 10 when 5 then 1 else 0 end), 0)::int from unnest(cards) q) order by seat desc),
+    max(-seat) filter (where 36 = any (cards))
+    into k, d, b, hay from rami.hands where room = r.id and seat < 0;
+  w := array[rami.most(k), rami.most(d), hay, rami.most(b)];
+  foreach x in array w loop if x is not null then v[x] := v[x] + 1; end if; end loop;
+  for x in 1..cardinality(r.score) loop r.score[x] := r.score[x] + v[x]; end loop;
+  r.rounds := r.rounds || jsonb_build_object('v', v, 'c', r.pls, 'k', k, 'd', d, 'w', (select jsonb_agg(q - 1 order by o) from unnest(w) with ordinality t(q, o)));
+  r.pls := array_fill(0, array[cardinality(r.score)]); r.turn_at := now();
+  top := rami.most(r.score);
+  if top is not null and r.score[top] >= r.lim then r.phase := 'over'; r.ended_at := now(); else r.phase := 'round'; end if;
+end $$;
+
+create or replace function rami.chk_play(inout r rami.rooms, s int, c int, t int[]) language plpgsql set search_path = '' as $$
+declare h int[]; side int := rami.side(r, s); rest int; k boolean := false; i int;
+begin
+  select cards into h from rami.hands where room = r.id and seat = s;
+  if c is null or not c = any (h) then raise exception 'card'; end if;
+  if cardinality(t) = 0 then
+    if exists (select 1 from rami.chk_options(r.pile, c)) then raise exception 'musttake'; end if;
+  elsif not exists (select 1 from rami.chk_options(r.pile, c) o where o <@ t and t <@ o and cardinality(o) = cardinality(t)) then raise exception 'take';
+  end if;
+  update rami.hands set cards = array_remove(h, c) where room = r.id and seat = s;
+  select sum(cardinality(cards)) into rest from rami.hands where room = r.id and seat > 0;
+  if cardinality(t) = 0 then r.pile := r.pile || c;
+  else
+    r.pile := array(select x from unnest(r.pile) with ordinality q(x, o) where x <> all (t) order by o);
+    update rami.hands set cards = cards || c || t where room = r.id and seat = -side;
+    r.high := jsonb_build_object('s', side);
+    k := cardinality(r.pile) = 0 and (rest > 0 or cardinality(r.stock) > 0); -- not with the very last card
+    if k then r.pls[side] := r.pls[side] + 1; end if;
+  end if;
+  i := coalesce((r.log -> -1 ->> 'i')::int, 0) + 1;
+  r.log := (select jsonb_agg(e order by o) from (select e, o from jsonb_array_elements(r.log || jsonb_build_object('i', i, 'p', s - 1, 'c', c, 't', t, 'k', k)) with ordinality q(e, o) order by o desc limit 8) z);
+  r.turn := s % r.n + 1; r.turn_at := now();
+  if rest = 0 then
+    if cardinality(r.stock) > 0 then r := rami.chk_give(r); else r := rami.chk_finish(r); end if;
+  end if;
+end $$;
+
+create or replace function rami.chk_act(inout r rami.rooms, s int, p_act text, p_arg jsonb) language plpgsql set search_path = '' as $$
+declare c int; t int[];
+begin
+  if p_act = 'skip' then
+    if not rami.late(r) then raise exception 'early'; end if;
+    select x, coalesce((select o from rami.chk_options(r.pile, x) o order by cardinality(o) desc limit 1), '{}') into c, t
+      from rami.hands h, unnest(h.cards) x where h.room = r.id and h.seat = r.turn order by x % 10 limit 1;
+    r := rami.chk_play(r, r.turn, c, t);
+  elsif p_act = 'play' then
+    if s <> r.turn then raise exception 'turn'; end if;
+    r := rami.chk_play(r, s, (p_arg ->> 'c')::int, array(select x::int from jsonb_array_elements_text(coalesce(p_arg -> 't', '[]')) x));
+  else raise exception 'act';
+  end if;
+end $$;
+
 -- ===== What the page can call =====
 
-create or replace function public.rami_create(p_name text, p_n int, p_team boolean, p_limit int) returns jsonb
-language plpgsql volatile security definer set search_path = '' as $$
+create or replace function rami.open(p_game text, p_name text, p_n int, p_team boolean, p_limit int) returns jsonb
+language plpgsql volatile set search_path = '' as $$
 declare i text; t text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''); sides int;
 begin
-  if p_n is null or p_n not between 2 and 4 or p_team is null or (p_team and p_n <> 4) or p_limit is null or p_limit not between 100 and 20000 then raise exception 'settings'; end if;
+  if p_n is null or p_n not between 2 and 4 or p_team is null or (p_team and p_n <> 4) or p_limit is null
+    or (p_game = 'chk' and p_limit not between 5 and 101) or (p_game = 'rami' and p_limit not between 100 and 20000) then raise exception 'settings'; end if;
   if (select count(*) from rami.rooms) >= 2000 then raise exception 'full'; end if;
   loop -- a six-digit code people can read out
     i := (100000 + floor(random() * 900000))::int::text;
     exit when not exists (select 1 from rami.rooms where id = i);
   end loop;
   sides := case when p_team then 2 else p_n end;
-  insert into rami.rooms (id, n, team, lim, names, toks, score, pls, down, moved, fr)
-  values (i, p_n, p_team, p_limit, array[rami.clean_name(p_name)] || array_fill(null::text, array[p_n - 1]),
+  insert into rami.rooms (game, id, n, team, lim, names, toks, score, pls, down, moved, fr)
+  values (p_game, i, p_n, p_team, p_limit, array[rami.clean_name(p_name)] || array_fill(null::text, array[p_n - 1]),
     array[encode(sha256(t::bytea), 'hex')] || array_fill(null::text, array[p_n - 1]), array_fill(0, array[sides]), array_fill(0, array[sides]),
     array_fill(false, array[p_n]), array_fill(false, array[p_n]), array_fill(false, array[p_n]));
   return jsonb_build_object('id', i, 'token', t);
 end $$;
+
+create or replace function public.rami_create(p_name text, p_n int, p_team boolean, p_limit int) returns jsonb
+language sql volatile security definer set search_path = '' as $$ select rami.open('rami', p_name, p_n, p_team, p_limit) $$;
+create or replace function public.chk_create(p_name text, p_n int, p_team boolean, p_limit int) returns jsonb
+language sql volatile security definer set search_path = '' as $$ select rami.open('chk', p_name, p_n, p_team, p_limit) $$;
 
 create or replace function public.rami_join(p_id text, p_name text, p_seat int) returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
@@ -316,14 +435,15 @@ begin
   elsif p_act = 'deal' then
     if r.phase <> 'deal' then raise exception 'phase'; end if;
     if s <> dealer and not rami.late(r) then raise exception 'turn'; end if;
-    r := rami.deal(r);
+    if r.game = 'chk' then r := rami.chk_deal(r); else r := rami.deal(r); end if;
   elsif p_act = 'next' then
     if r.phase = 'over' then
       r.score := array_fill(0, array[cardinality(r.score)]); r.rounds := '[]'; r.ended_at := null;
     elsif r.phase <> 'round' then raise exception 'phase'; end if;
-    if jsonb_array_length(r.rounds) = 0 or not (r.rounds -> -1 ->> 'f')::boolean then r.starter := r.starter % r.n + 1; end if;
+    if jsonb_array_length(r.rounds) = 0 or not coalesce((r.rounds -> -1 ->> 'f')::boolean, false) then r.starter := r.starter % r.n + 1; end if;
     r.phase := 'deal'; r.turn := r.starter; r.turn_at := now(); r.log := '[]';
   elsif r.phase <> 'play' then raise exception 'phase';
+  elsif r.game = 'chk' then r := rami.chk_act(r, s, p_act, p_arg);
   elsif p_act = 'friche' then
     if exists (select 1 from rami.melds where room = r.id) then raise exception 'late'; end if;
     if not r.moved[s] and rami.bad_hand(h) then r.log := rami.say(r, s, 'bad'); r := rami.finish(r, null, 0);
@@ -406,8 +526,8 @@ begin
 end $$;
 
 revoke all on all functions in schema rami from public, anon, authenticated;
-revoke all on function public.rami_create(text, int, boolean, int), public.rami_join(text, text, int), public.rami_get(text, text, int), public.rami_act(text, text, text, jsonb) from public;
-grant execute on function public.rami_create(text, int, boolean, int), public.rami_join(text, text, int), public.rami_get(text, text, int), public.rami_act(text, text, text, jsonb) to anon, authenticated;
+revoke all on function public.rami_create(text, int, boolean, int), public.chk_create(text, int, boolean, int), public.rami_join(text, text, int), public.rami_get(text, text, int), public.rami_act(text, text, text, jsonb) from public;
+grant execute on function public.rami_create(text, int, boolean, int), public.chk_create(text, int, boolean, int), public.rami_join(text, text, int), public.rami_get(text, text, int), public.rami_act(text, text, text, jsonb) to anon, authenticated;
 
 -- Every 10 minutes: delete tables finished 2 hours ago, or untouched for 24 hours.
 select cron.schedule('rami-online-cleanup', '*/10 * * * *', $$
