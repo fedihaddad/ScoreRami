@@ -1,6 +1,7 @@
 // Network first, so a new version shows at once; the cache serves when offline.
-const CACHE = 'score-rami-2';
-const FILES = ['./', 'index.html', 'live.js', 'vendor/qrcode.js', 'manifest.webmanifest', 'fonts/rubik.woff2', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
+const CACHE = 'score-rami-3';
+const FILES = ['./', 'index.html', 'live.js', 'online.html', 'online.js', 'rules.js', 'vendor/qrcode.js', 'manifest.webmanifest', 'fonts/rubik.woff2', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
+  ...['J', 'Q', 'K'].flatMap(r => ['S', 'H', 'C', 'D'].map(s => `cards/${r}${s}.webp`))];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

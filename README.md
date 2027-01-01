@@ -5,6 +5,8 @@ Score keeper for Tunisian rami, chkobba and belote. A static site: no build step
 - `index.html`: the whole app
 - `live.js`: live scores through Supabase, opened by QR code
 - `vendor/qrcode.js`: QR code generator by Kazuhiko Arase (MIT)
+- `online.html`, `online.js`, `rules.js`: rami played online; `supabase/online.sql` is its referee (run once in Supabase)
+- `cards/`: face card art, public domain
 - `sw.js`, `manifest.webmanifest`, `icons/`: install on a phone and work offline
 - `supabase/setup.sql`: database for live scores shared by QR code (run once in Supabase)
 - Scores are kept in the browser (`localStorage`)

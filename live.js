@@ -16,8 +16,8 @@ const Live = (() => {
     const stop = new AbortController(), t = setTimeout(() => stop.abort(), 12000);
     try {
       const res = await fetch(API + fn, { method: 'POST', cache: 'no-store', signal: stop.signal, headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-      if (!res.ok) throw new Error(fn + ' ' + res.status);
       const text = await res.text();
+      if (!res.ok) { let m = ''; try { m = JSON.parse(text); m = m.code === 'PGRST202' ? 'missing' : m.message; } catch (e) {} throw Object.assign(new Error(m || fn + ' ' + res.status), { server: true }); }
       return text ? JSON.parse(text) : null;
     } finally { clearTimeout(t); }
   }
@@ -91,5 +91,5 @@ const Live = (() => {
     tick();
   }
 
-  return { sync, start, stop, qr, watch, label: game => LABEL[status[game]] || '', shared: game => !!shares[game], onStatus: f => { onStatus = f; } };
+  return { call, sync, start, stop, qr, watch, label: game => LABEL[status[game]] || '', shared: game => !!shares[game], onStatus: f => { onStatus = f; } };
 })();
